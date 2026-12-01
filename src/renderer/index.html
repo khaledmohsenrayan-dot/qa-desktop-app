@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' qa-evidence: data:; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QA Workspace</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top"><strong>QA Workspace</strong><span id="modeBadge" class="badge"></span></header>
+<main class="layout">
+  <aside aria-label="QA workflow">
+    <button id="navStart" data-screen="start" aria-current="true">Start QA</button>
+    <button id="navReview" data-screen="review" disabled>Review QA Results</button>
+    <button id="navPost" data-screen="post" disabled>Add Notes on Figma</button>
+    <div class="aside-spacer"></div>
+    <button id="navSettings" data-screen="settings">Settings</button>
+    <p id="scriptInfo" class="aside-meta"></p>
+  </aside>
+  <section id="screen-start" class="screen"></section>
+  <section id="screen-review" class="screen" hidden></section>
+  <section id="screen-post" class="screen" hidden></section>
+  <section id="screen-settings" class="screen" hidden></section>
+</main>
+<dialog id="tagDialog"></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

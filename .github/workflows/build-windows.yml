@@ -1,0 +1,87 @@
+name: Build Windows installer
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-linux:
+    name: Tests (Linux, fixtures)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck
+      - run: npm test
+      - name: Electron end-to-end (fixtures)
+        run: |
+          npm run build
+          QA_E2E_SHOTS=e2e-artifacts xvfb-run -a node tests/e2e/electron-e2e.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-artifacts-linux
+          path: e2e-artifacts
+          if-no-files-found: ignore
+
+  build-windows:
+    name: Test + package (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Bundle Chromium for the installer
+        run: npm run browsers:bundle
+      - run: npm run typecheck
+      - name: Unit + integration tests (fixtures)
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}\build\ms-playwright
+        run: npm test
+      - name: Electron end-to-end (fixtures)
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}\build\ms-playwright
+          QA_E2E_SHOTS: e2e-artifacts
+        run: npm run test:e2e
+      - name: Build NSIS installer (unsigned)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist:win
+      - name: Smoke-test the packaged app
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem release\win-unpacked -Filter "QA Workspace.exe" | Select-Object -First 1
+          if (-not $exe) { throw "Packaged exe not found" }
+          if (-not (Test-Path "release\win-unpacked\resources\ms-playwright")) { throw "Bundled Chromium missing" }
+          if (-not (Test-Path "release\win-unpacked\resources\Website_and_Ecommerce_QA_Script.txt")) { throw "QA script missing" }
+          $p = Start-Process $exe.FullName -PassThru
+          Start-Sleep -Seconds 15
+          if ($p.HasExited) { throw "Packaged app exited early with code $($p.ExitCode)" }
+          Stop-Process -Id $p.Id -Force
+          Get-FileHash release\*.exe -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QA-Workspace-Windows-Installer
+          path: release/*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-artifacts-windows
+          path: e2e-artifacts
+          if-no-files-found: ignore

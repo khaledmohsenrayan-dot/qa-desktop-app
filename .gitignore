@@ -1,0 +1,11 @@
+node_modules/
+dist/
+release/
+out/
+*.log
+.env
+.env.*
+coverage/
+test-results/
+.qa-test-*/
+build/ms-playwright/

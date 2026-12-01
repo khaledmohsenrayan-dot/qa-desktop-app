@@ -1,0 +1,97 @@
+{
+  "name": "qa-workspace",
+  "productName": "QA Workspace",
+  "version": "0.1.0",
+  "description": "Windows desktop app for repeatable website and e-commerce QA with Playwright, Claude and Figma.",
+  "main": "dist/main/main.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "author": "QA Workspace",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dev": "node scripts/build.mjs && electron .",
+    "dev:fixtures": "node scripts/build.mjs && cross-env QA_DEV_FIXTURES=1 electron .",
+    "fixture:serve": "node scripts/serve-fixture.mjs",
+    "test": "vitest run",
+    "test:e2e": "node scripts/build.mjs && node tests/e2e/electron-e2e.mjs",
+    "dist:win": "node scripts/build.mjs && electron-builder --win nsis --publish never",
+    "browsers:bundle": "cross-env PLAYWRIGHT_BROWSERS_PATH=build/ms-playwright playwright install chromium"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.15.0",
+    "docx": "9.16.2",
+    "playwright": "1.63.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "cross-env": "10.1.0",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "build": {
+    "appId": "com.qaworkspace.desktop",
+    "productName": "QA Workspace",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json",
+      "!**/*.map"
+    ],
+    "asarUnpack": [
+      "node_modules/playwright-core/**",
+      "node_modules/playwright/**"
+    ],
+    "extraResources": [
+      {
+        "from": "Website_and_Ecommerce_QA_Script.txt",
+        "to": "Website_and_Ecommerce_QA_Script.txt"
+      },
+      {
+        "from": "fixtures",
+        "to": "fixtures",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "build/ms-playwright",
+        "to": "ms-playwright",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "QA-Workspace-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "QA Workspace"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ]
+    },
+    "publish": null
+  }
+}

@@ -1,0 +1,1806 @@
+{
+ "name": "Fixture Goods — Approved design (fixture)",
+ "lastModified": "2026-01-01T00:00:00Z",
+ "version": "fixture-1",
+ "document": {
+  "id": "0:0",
+  "name": "Document",
+  "type": "DOCUMENT",
+  "children": [
+   {
+    "id": "0:1",
+    "name": "Storefront",
+    "type": "CANVAS",
+    "children": [
+     {
+      "id": "10:1",
+      "name": "Home — Desktop",
+      "type": "FRAME",
+      "absoluteBoundingBox": {
+       "x": 0,
+       "y": 0,
+       "width": 1440,
+       "height": 1466
+      },
+      "children": [
+       {
+        "id": "101:1",
+        "name": "Free shipping on orders over $50. Limite",
+        "type": "TEXT",
+        "characters": "Free shipping on orders over $50. Limited-time offer on all essentials.",
+        "absoluteBoundingBox": {
+         "x": 0,
+         "y": 0,
+         "width": 1440,
+         "height": 31
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 13,
+         "lineHeightPx": 15.6
+        }
+       },
+       {
+        "id": "101:2",
+        "name": "Fixture Goods",
+        "type": "TEXT",
+        "characters": "Fixture Goods",
+        "absoluteBoundingBox": {
+         "x": 32,
+         "y": 50.5,
+         "width": 149.125,
+         "height": 26
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 22,
+         "lineHeightPx": 26.4
+        }
+       },
+       {
+        "id": "101:3",
+        "name": "Shop all",
+        "type": "TEXT",
+        "characters": "Shop all",
+        "absoluteBoundingBox": {
+         "x": 544.6875,
+         "y": 54.5,
+         "width": 54.21875,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 15,
+         "lineHeightPx": 18
+        }
+       },
+       {
+        "id": "101:4",
+        "name": "New in",
+        "type": "TEXT",
+        "characters": "New in",
+        "absoluteBoundingBox": {
+         "x": 622.90625,
+         "y": 54.5,
+         "width": 45.859375,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 15,
+         "lineHeightPx": 18
+        }
+       },
+       {
+        "id": "101:5",
+        "name": "About",
+        "type": "TEXT",
+        "characters": "About",
+        "absoluteBoundingBox": {
+         "x": 692.765625,
+         "y": 54.5,
+         "width": 39.203125,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 15,
+         "lineHeightPx": 18
+        }
+       },
+       {
+        "id": "101:6",
+        "name": "Search",
+        "type": "TEXT",
+        "characters": "Search",
+        "absoluteBoundingBox": {
+         "x": -9999,
+         "y": 47,
+         "width": 50.703125,
+         "height": 18
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "101:7b",
+        "name": "Button / Search",
+        "type": "INSTANCE",
+        "absoluteBoundingBox": {
+         "x": 1275.53125,
+         "y": 48,
+         "width": 66.234375,
+         "height": 31
+        },
+        "children": [
+         {
+          "id": "101:7",
+          "name": "Search",
+          "type": "TEXT",
+          "characters": "Search",
+          "absoluteBoundingBox": {
+           "x": 1275.53125,
+           "y": 48,
+           "width": 66.234375,
+           "height": 31
+          },
+          "style": {
+           "fontFamily": "Arial",
+           "fontWeight": 400,
+           "fontSize": 13.3333,
+           "lineHeightPx": 15.999959999999998
+          }
+         }
+        ]
+       },
+       {
+        "id": "101:8",
+        "name": "Cart ()",
+        "type": "TEXT",
+        "characters": "Cart ()",
+        "absoluteBoundingBox": {
+         "x": 1353.765625,
+         "y": 54.5,
+         "width": 54.234375,
+         "height": 18
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "101:9",
+        "name": "0",
+        "type": "TEXT",
+        "characters": "0",
+        "absoluteBoundingBox": {
+         "x": 1393.765625,
+         "y": 54.5,
+         "width": 8.90625,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "101:10",
+        "name": "Everyday Essentials",
+        "type": "TEXT",
+        "characters": "Everyday Essentials",
+        "absoluteBoundingBox": {
+         "x": 152,
+         "y": 169,
+         "width": 1136,
+         "height": 56
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 48,
+         "lineHeightPx": 56
+        }
+       },
+       {
+        "id": "101:11",
+        "name": "Considered basics made to be worn every ",
+        "type": "TEXT",
+        "characters": "Considered basics made to be worn every day.",
+        "absoluteBoundingBox": {
+         "x": 152,
+         "y": 241,
+         "width": 1136,
+         "height": 28
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 18,
+         "lineHeightPx": 28
+        }
+       },
+       {
+        "id": "101:12b",
+        "name": "Button / Shop the collection",
+        "type": "INSTANCE",
+        "absoluteBoundingBox": {
+         "x": 618.21875,
+         "y": 301,
+         "width": 203.5625,
+         "height": 46
+        },
+        "children": [
+         {
+          "id": "101:12",
+          "name": "Shop the collection",
+          "type": "TEXT",
+          "characters": "Shop the collection",
+          "absoluteBoundingBox": {
+           "x": 618.21875,
+           "y": 301,
+           "width": 203.5625,
+           "height": 46
+          },
+          "style": {
+           "fontFamily": "Arial",
+           "fontWeight": 700,
+           "fontSize": 16,
+           "lineHeightPx": 19.2
+          }
+         }
+        ]
+       },
+       {
+        "id": "101:13",
+        "name": "Free shipping on orders over $50",
+        "type": "TEXT",
+        "characters": "Free shipping on orders over $50",
+        "absoluteBoundingBox": {
+         "x": 152,
+         "y": 403,
+         "width": 1136,
+         "height": 18
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "101:14",
+        "name": "Classic Tee",
+        "type": "TEXT",
+        "characters": "Classic Tee",
+        "absoluteBoundingBox": {
+         "x": 152,
+         "y": 1073,
+         "width": 362.65625,
+         "height": 20
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 17,
+         "lineHeightPx": 20.4
+        }
+       },
+       {
+        "id": "101:15",
+        "name": "$20.00",
+        "type": "TEXT",
+        "characters": "$20.00",
+        "absoluteBoundingBox": {
+         "x": 152,
+         "y": 1097,
+         "width": 48.9375,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "101:16",
+        "name": "Canvas Tote",
+        "type": "TEXT",
+        "characters": "Canvas Tote",
+        "absoluteBoundingBox": {
+         "x": 538.65625,
+         "y": 1073,
+         "width": 362.671875,
+         "height": 20
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 17,
+         "lineHeightPx": 20.4
+        }
+       },
+       {
+        "id": "101:17",
+        "name": "$35.00",
+        "type": "TEXT",
+        "characters": "$35.00",
+        "absoluteBoundingBox": {
+         "x": 538.65625,
+         "y": 1097,
+         "width": 48.9375,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "101:18",
+        "name": "Wool Beanie",
+        "type": "TEXT",
+        "characters": "Wool Beanie",
+        "absoluteBoundingBox": {
+         "x": 925.328125,
+         "y": 1073,
+         "width": 362.65625,
+         "height": 20
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 17,
+         "lineHeightPx": 20.4
+        }
+       },
+       {
+        "id": "101:19",
+        "name": "$15.00",
+        "type": "TEXT",
+        "characters": "$15.00",
+        "absoluteBoundingBox": {
+         "x": 925.328125,
+         "y": 1097,
+         "width": 48.9375,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "101:20",
+        "name": "Questions",
+        "type": "TEXT",
+        "characters": "Questions",
+        "absoluteBoundingBox": {
+         "x": 360,
+         "y": 1163,
+         "width": 720,
+         "height": 32
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 28,
+         "lineHeightPx": 33.6
+        }
+       },
+       {
+        "id": "101:21b",
+        "name": "Button / How long does delivery take?",
+        "type": "INSTANCE",
+        "absoluteBoundingBox": {
+         "x": 360,
+         "y": 1218.234375,
+         "width": 720,
+         "height": 50
+        },
+        "children": [
+         {
+          "id": "101:21",
+          "name": "How long does delivery take?",
+          "type": "TEXT",
+          "characters": "How long does delivery take?",
+          "absoluteBoundingBox": {
+           "x": 360,
+           "y": 1218.234375,
+           "width": 720,
+           "height": 50
+          },
+          "style": {
+           "fontFamily": "Arial",
+           "fontWeight": 400,
+           "fontSize": 16,
+           "lineHeightPx": 19.2
+          }
+         }
+        ]
+       },
+       {
+        "id": "101:22b",
+        "name": "Button / What is your returns policy?",
+        "type": "INSTANCE",
+        "absoluteBoundingBox": {
+         "x": 360,
+         "y": 1276.234375,
+         "width": 720,
+         "height": 50
+        },
+        "children": [
+         {
+          "id": "101:22",
+          "name": "What is your returns policy?",
+          "type": "TEXT",
+          "characters": "What is your returns policy?",
+          "absoluteBoundingBox": {
+           "x": 360,
+           "y": 1276.234375,
+           "width": 720,
+           "height": 50
+          },
+          "style": {
+           "fontFamily": "Arial",
+           "fontWeight": 400,
+           "fontSize": 16,
+           "lineHeightPx": 19.2
+          }
+         }
+        ]
+       },
+       {
+        "id": "101:23",
+        "name": "Contact",
+        "type": "TEXT",
+        "characters": "Contact",
+        "absoluteBoundingBox": {
+         "x": 32,
+         "y": 1415.234375,
+         "width": 55.140625,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "101:24",
+        "name": "Shipping policy",
+        "type": "TEXT",
+        "characters": "Shipping policy",
+        "absoluteBoundingBox": {
+         "x": 107.140625,
+         "y": 1415.234375,
+         "width": 107.625,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "101:25",
+        "name": "Instagram",
+        "type": "TEXT",
+        "characters": "Instagram",
+        "absoluteBoundingBox": {
+         "x": 234.765625,
+         "y": 1415.234375,
+         "width": 71.140625,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "101:26",
+        "name": "Currency",
+        "type": "TEXT",
+        "characters": "Currency",
+        "absoluteBoundingBox": {
+         "x": 1287.640625,
+         "y": 1415.234375,
+         "width": 120.359375,
+         "height": 19
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       }
+      ]
+     },
+     {
+      "id": "10:2",
+      "name": "Home — Mobile",
+      "type": "FRAME",
+      "absoluteBoundingBox": {
+       "x": 1640,
+       "y": 0,
+       "width": 375,
+       "height": 2208
+      },
+      "children": [
+       {
+        "id": "102:1",
+        "name": "Free shipping on orders over $50. Limite",
+        "type": "TEXT",
+        "characters": "Free shipping on orders over $50. Limited-time offer on all essentials.",
+        "absoluteBoundingBox": {
+         "x": 1640,
+         "y": 0,
+         "width": 375,
+         "height": 46
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 13,
+         "lineHeightPx": 15.6
+        }
+       },
+       {
+        "id": "102:2",
+        "name": "Fixture Goods",
+        "type": "TEXT",
+        "characters": "Fixture Goods",
+        "absoluteBoundingBox": {
+         "x": 1656,
+         "y": 64,
+         "width": 95.1875,
+         "height": 52
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 22,
+         "lineHeightPx": 26.4
+        }
+       },
+       {
+        "id": "102:3b",
+        "name": "Button / Menu",
+        "type": "INSTANCE",
+        "absoluteBoundingBox": {
+         "x": 1767.1875,
+         "y": 73,
+         "width": 61.03125,
+         "height": 34
+        },
+        "children": [
+         {
+          "id": "102:3",
+          "name": "Menu",
+          "type": "TEXT",
+          "characters": "Menu",
+          "absoluteBoundingBox": {
+           "x": 1767.1875,
+           "y": 73,
+           "width": 61.03125,
+           "height": 34
+          },
+          "style": {
+           "fontFamily": "Arial",
+           "fontWeight": 400,
+           "fontSize": 14,
+           "lineHeightPx": 16.8
+          }
+         }
+        ]
+       },
+       {
+        "id": "102:4",
+        "name": "Search",
+        "type": "TEXT",
+        "characters": "Search",
+        "absoluteBoundingBox": {
+         "x": -8359,
+         "y": 58,
+         "width": 50.703125,
+         "height": 18
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "102:5b",
+        "name": "Button / Search",
+        "type": "INSTANCE",
+        "absoluteBoundingBox": {
+         "x": 1844.21875,
+         "y": 91,
+         "width": 66.234375,
+         "height": 31
+        },
+        "children": [
+         {
+          "id": "102:5",
+          "name": "Search",
+          "type": "TEXT",
+          "characters": "Search",
+          "absoluteBoundingBox": {
+           "x": 1844.21875,
+           "y": 91,
+           "width": 66.234375,
+           "height": 31
+          },
+          "style": {
+           "fontFamily": "Arial",
+           "fontWeight": 400,
+           "fontSize": 13.3333,
+           "lineHeightPx": 15.999959999999998
+          }
+         }
+        ]
+       },
+       {
+        "id": "102:6",
+        "name": "Cart ()",
+        "type": "TEXT",
+        "characters": "Cart ()",
+        "absoluteBoundingBox": {
+         "x": 1966.21875,
+         "y": 72,
+         "width": 32.78125,
+         "height": 36
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "102:7",
+        "name": "0",
+        "type": "TEXT",
+        "characters": "0",
+        "absoluteBoundingBox": {
+         "x": 1971.546875,
+         "y": 90,
+         "width": 8.90625,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "102:8",
+        "name": "Everyday Essentials",
+        "type": "TEXT",
+        "characters": "Everyday Essentials",
+        "absoluteBoundingBox": {
+         "x": 1656,
+         "y": 207,
+         "width": 343,
+         "height": 40
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 34,
+         "lineHeightPx": 40
+        }
+       },
+       {
+        "id": "102:9",
+        "name": "Considered basics made to be worn every ",
+        "type": "TEXT",
+        "characters": "Considered basics made to be worn every day.",
+        "absoluteBoundingBox": {
+         "x": 1656,
+         "y": 263,
+         "width": 343,
+         "height": 56
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 18,
+         "lineHeightPx": 28
+        }
+       },
+       {
+        "id": "102:10b",
+        "name": "Button / Shop the collection",
+        "type": "INSTANCE",
+        "absoluteBoundingBox": {
+         "x": 1725.71875,
+         "y": 351,
+         "width": 203.5625,
+         "height": 46
+        },
+        "children": [
+         {
+          "id": "102:10",
+          "name": "Shop the collection",
+          "type": "TEXT",
+          "characters": "Shop the collection",
+          "absoluteBoundingBox": {
+           "x": 1725.71875,
+           "y": 351,
+           "width": 203.5625,
+           "height": 46
+          },
+          "style": {
+           "fontFamily": "Arial",
+           "fontWeight": 700,
+           "fontSize": 16,
+           "lineHeightPx": 19.2
+          }
+         }
+        ]
+       },
+       {
+        "id": "102:11",
+        "name": "Free shipping on orders over $50",
+        "type": "TEXT",
+        "characters": "Free shipping on orders over $50",
+        "absoluteBoundingBox": {
+         "x": 1656,
+         "y": 453,
+         "width": 343,
+         "height": 18
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "102:12",
+        "name": "Classic Tee",
+        "type": "TEXT",
+        "characters": "Classic Tee",
+        "absoluteBoundingBox": {
+         "x": 1656,
+         "y": 1123,
+         "width": 165.5,
+         "height": 20
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 17,
+         "lineHeightPx": 20.4
+        }
+       },
+       {
+        "id": "102:13",
+        "name": "$20.00",
+        "type": "TEXT",
+        "characters": "$20.00",
+        "absoluteBoundingBox": {
+         "x": 1656,
+         "y": 1147,
+         "width": 48.9375,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "102:14",
+        "name": "Canvas Tote",
+        "type": "TEXT",
+        "characters": "Canvas Tote",
+        "absoluteBoundingBox": {
+         "x": 1833.5,
+         "y": 1123,
+         "width": 165.5,
+         "height": 20
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 17,
+         "lineHeightPx": 20.4
+        }
+       },
+       {
+        "id": "102:15",
+        "name": "$35.00",
+        "type": "TEXT",
+        "characters": "$35.00",
+        "absoluteBoundingBox": {
+         "x": 1833.5,
+         "y": 1147,
+         "width": 48.9375,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "102:16",
+        "name": "Wool Beanie",
+        "type": "TEXT",
+        "characters": "Wool Beanie",
+        "absoluteBoundingBox": {
+         "x": 1656,
+         "y": 1789,
+         "width": 165.5,
+         "height": 20
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 17,
+         "lineHeightPx": 20.4
+        }
+       },
+       {
+        "id": "102:17",
+        "name": "$15.00",
+        "type": "TEXT",
+        "characters": "$15.00",
+        "absoluteBoundingBox": {
+         "x": 1656,
+         "y": 1813,
+         "width": 48.9375,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "102:18",
+        "name": "Questions",
+        "type": "TEXT",
+        "characters": "Questions",
+        "absoluteBoundingBox": {
+         "x": 1656,
+         "y": 1879,
+         "width": 343,
+         "height": 32
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 28,
+         "lineHeightPx": 33.6
+        }
+       },
+       {
+        "id": "102:19b",
+        "name": "Button / How long does delivery take?",
+        "type": "INSTANCE",
+        "absoluteBoundingBox": {
+         "x": 1656,
+         "y": 1934.234375,
+         "width": 343,
+         "height": 50
+        },
+        "children": [
+         {
+          "id": "102:19",
+          "name": "How long does delivery take?",
+          "type": "TEXT",
+          "characters": "How long does delivery take?",
+          "absoluteBoundingBox": {
+           "x": 1656,
+           "y": 1934.234375,
+           "width": 343,
+           "height": 50
+          },
+          "style": {
+           "fontFamily": "Arial",
+           "fontWeight": 400,
+           "fontSize": 16,
+           "lineHeightPx": 19.2
+          }
+         }
+        ]
+       },
+       {
+        "id": "102:20b",
+        "name": "Button / What is your returns policy?",
+        "type": "INSTANCE",
+        "absoluteBoundingBox": {
+         "x": 1656,
+         "y": 1992.234375,
+         "width": 343,
+         "height": 50
+        },
+        "children": [
+         {
+          "id": "102:20",
+          "name": "What is your returns policy?",
+          "type": "TEXT",
+          "characters": "What is your returns policy?",
+          "absoluteBoundingBox": {
+           "x": 1656,
+           "y": 1992.234375,
+           "width": 343,
+           "height": 50
+          },
+          "style": {
+           "fontFamily": "Arial",
+           "fontWeight": 400,
+           "fontSize": 16,
+           "lineHeightPx": 19.2
+          }
+         }
+        ]
+       },
+       {
+        "id": "102:21",
+        "name": "Contact",
+        "type": "TEXT",
+        "characters": "Contact",
+        "absoluteBoundingBox": {
+         "x": 1656,
+         "y": 2123.234375,
+         "width": 55.140625,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "102:22",
+        "name": "Shipping policy",
+        "type": "TEXT",
+        "characters": "Shipping policy",
+        "absoluteBoundingBox": {
+         "x": 1731.140625,
+         "y": 2123.234375,
+         "width": 107.625,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "102:23",
+        "name": "Instagram",
+        "type": "TEXT",
+        "characters": "Instagram",
+        "absoluteBoundingBox": {
+         "x": 1858.765625,
+         "y": 2123.234375,
+         "width": 71.140625,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "102:24",
+        "name": "Currency",
+        "type": "TEXT",
+        "characters": "Currency",
+        "absoluteBoundingBox": {
+         "x": 1656,
+         "y": 2165.234375,
+         "width": 120.359375,
+         "height": 19
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       }
+      ]
+     },
+     {
+      "id": "10:3",
+      "name": "Product detail — Desktop",
+      "type": "FRAME",
+      "absoluteBoundingBox": {
+       "x": 2215,
+       "y": 0,
+       "width": 1440,
+       "height": 900
+      },
+      "children": [
+       {
+        "id": "103:1",
+        "name": "Free shipping on orders over $50. Limite",
+        "type": "TEXT",
+        "characters": "Free shipping on orders over $50. Limited-time offer on all essentials.",
+        "absoluteBoundingBox": {
+         "x": 2215,
+         "y": 0,
+         "width": 1440,
+         "height": 31
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 13,
+         "lineHeightPx": 15.6
+        }
+       },
+       {
+        "id": "103:2",
+        "name": "Fixture Goods",
+        "type": "TEXT",
+        "characters": "Fixture Goods",
+        "absoluteBoundingBox": {
+         "x": 2247,
+         "y": 50.5,
+         "width": 149.125,
+         "height": 26
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 22,
+         "lineHeightPx": 26.4
+        }
+       },
+       {
+        "id": "103:3",
+        "name": "Shop all",
+        "type": "TEXT",
+        "characters": "Shop all",
+        "absoluteBoundingBox": {
+         "x": 2759.6875,
+         "y": 54.5,
+         "width": 54.21875,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 15,
+         "lineHeightPx": 18
+        }
+       },
+       {
+        "id": "103:4",
+        "name": "New in",
+        "type": "TEXT",
+        "characters": "New in",
+        "absoluteBoundingBox": {
+         "x": 2837.90625,
+         "y": 54.5,
+         "width": 45.859375,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 15,
+         "lineHeightPx": 18
+        }
+       },
+       {
+        "id": "103:5",
+        "name": "About",
+        "type": "TEXT",
+        "characters": "About",
+        "absoluteBoundingBox": {
+         "x": 2907.765625,
+         "y": 54.5,
+         "width": 39.203125,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 15,
+         "lineHeightPx": 18
+        }
+       },
+       {
+        "id": "103:6",
+        "name": "Search",
+        "type": "TEXT",
+        "characters": "Search",
+        "absoluteBoundingBox": {
+         "x": -7784,
+         "y": 47,
+         "width": 50.703125,
+         "height": 18
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "103:7b",
+        "name": "Button / Search",
+        "type": "INSTANCE",
+        "absoluteBoundingBox": {
+         "x": 3490.53125,
+         "y": 48,
+         "width": 66.234375,
+         "height": 31
+        },
+        "children": [
+         {
+          "id": "103:7",
+          "name": "Search",
+          "type": "TEXT",
+          "characters": "Search",
+          "absoluteBoundingBox": {
+           "x": 3490.53125,
+           "y": 48,
+           "width": 66.234375,
+           "height": 31
+          },
+          "style": {
+           "fontFamily": "Arial",
+           "fontWeight": 400,
+           "fontSize": 13.3333,
+           "lineHeightPx": 15.999959999999998
+          }
+         }
+        ]
+       },
+       {
+        "id": "103:8",
+        "name": "Cart ()",
+        "type": "TEXT",
+        "characters": "Cart ()",
+        "absoluteBoundingBox": {
+         "x": 3568.765625,
+         "y": 54.5,
+         "width": 54.234375,
+         "height": 18
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "103:9",
+        "name": "0",
+        "type": "TEXT",
+        "characters": "0",
+        "absoluteBoundingBox": {
+         "x": 3608.765625,
+         "y": 54.5,
+         "width": 8.90625,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "103:10",
+        "name": "Classic Tee",
+        "type": "TEXT",
+        "characters": "Classic Tee",
+        "absoluteBoundingBox": {
+         "x": 2959,
+         "y": 145,
+         "width": 544,
+         "height": 42
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 36,
+         "lineHeightPx": 43.199999999999996
+        }
+       },
+       {
+        "id": "103:11",
+        "name": "$20.00",
+        "type": "TEXT",
+        "characters": "$20.00",
+        "absoluteBoundingBox": {
+         "x": 2959,
+         "y": 203,
+         "width": 544,
+         "height": 18
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "103:12",
+        "name": "Size",
+        "type": "TEXT",
+        "characters": "Size",
+        "absoluteBoundingBox": {
+         "x": 2959,
+         "y": 245,
+         "width": 35.125,
+         "height": 18
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "103:13",
+        "name": "S",
+        "type": "TEXT",
+        "characters": "S",
+        "absoluteBoundingBox": {
+         "x": 2959,
+         "y": 263,
+         "width": 64.671875,
+         "height": 38
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "103:14",
+        "name": "M",
+        "type": "TEXT",
+        "characters": "M",
+        "absoluteBoundingBox": {
+         "x": 3031.671875,
+         "y": 263,
+         "width": 67.328125,
+         "height": 38
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "103:15",
+        "name": "L (sold out)",
+        "type": "TEXT",
+        "characters": "L (sold out)",
+        "absoluteBoundingBox": {
+         "x": 3107,
+         "y": 263,
+         "width": 133.453125,
+         "height": 38
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "103:16",
+        "name": "Quantity",
+        "type": "TEXT",
+        "characters": "Quantity",
+        "absoluteBoundingBox": {
+         "x": 2959,
+         "y": 325,
+         "width": 59.59375,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "103:17b",
+        "name": "Button / Add to cart",
+        "type": "INSTANCE",
+        "absoluteBoundingBox": {
+         "x": 2959,
+         "y": 397,
+         "width": 140.453125,
+         "height": 46
+        },
+        "children": [
+         {
+          "id": "103:17",
+          "name": "Add to cart",
+          "type": "TEXT",
+          "characters": "Add to cart",
+          "absoluteBoundingBox": {
+           "x": 2959,
+           "y": 397,
+           "width": 140.453125,
+           "height": 46
+          },
+          "style": {
+           "fontFamily": "Arial",
+           "fontWeight": 700,
+           "fontSize": 16,
+           "lineHeightPx": 19.2
+          }
+         }
+        ]
+       },
+       {
+        "id": "103:18",
+        "name": "Contact",
+        "type": "TEXT",
+        "characters": "Contact",
+        "absoluteBoundingBox": {
+         "x": 2247,
+         "y": 826,
+         "width": 55.140625,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "103:19",
+        "name": "Shipping policy",
+        "type": "TEXT",
+        "characters": "Shipping policy",
+        "absoluteBoundingBox": {
+         "x": 2322.140625,
+         "y": 826,
+         "width": 107.625,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "103:20",
+        "name": "Instagram",
+        "type": "TEXT",
+        "characters": "Instagram",
+        "absoluteBoundingBox": {
+         "x": 2449.765625,
+         "y": 826,
+         "width": 71.140625,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "103:21",
+        "name": "Currency",
+        "type": "TEXT",
+        "characters": "Currency",
+        "absoluteBoundingBox": {
+         "x": 3502.640625,
+         "y": 826,
+         "width": 120.359375,
+         "height": 19
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       }
+      ]
+     },
+     {
+      "id": "10:4",
+      "name": "Cart — Desktop",
+      "type": "FRAME",
+      "absoluteBoundingBox": {
+       "x": 3855,
+       "y": 0,
+       "width": 1440,
+       "height": 900
+      },
+      "children": [
+       {
+        "id": "104:1",
+        "name": "Free shipping on orders over $50. Limite",
+        "type": "TEXT",
+        "characters": "Free shipping on orders over $50. Limited-time offer on all essentials.",
+        "absoluteBoundingBox": {
+         "x": 3855,
+         "y": 0,
+         "width": 1440,
+         "height": 31
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 13,
+         "lineHeightPx": 15.6
+        }
+       },
+       {
+        "id": "104:2",
+        "name": "Fixture Goods",
+        "type": "TEXT",
+        "characters": "Fixture Goods",
+        "absoluteBoundingBox": {
+         "x": 3887,
+         "y": 50.5,
+         "width": 149.125,
+         "height": 26
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 22,
+         "lineHeightPx": 26.4
+        }
+       },
+       {
+        "id": "104:3",
+        "name": "Shop all",
+        "type": "TEXT",
+        "characters": "Shop all",
+        "absoluteBoundingBox": {
+         "x": 4399.6875,
+         "y": 54.5,
+         "width": 54.21875,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 15,
+         "lineHeightPx": 18
+        }
+       },
+       {
+        "id": "104:4",
+        "name": "New in",
+        "type": "TEXT",
+        "characters": "New in",
+        "absoluteBoundingBox": {
+         "x": 4477.90625,
+         "y": 54.5,
+         "width": 45.859375,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 15,
+         "lineHeightPx": 18
+        }
+       },
+       {
+        "id": "104:5",
+        "name": "About",
+        "type": "TEXT",
+        "characters": "About",
+        "absoluteBoundingBox": {
+         "x": 4547.765625,
+         "y": 54.5,
+         "width": 39.203125,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 15,
+         "lineHeightPx": 18
+        }
+       },
+       {
+        "id": "104:6",
+        "name": "Search",
+        "type": "TEXT",
+        "characters": "Search",
+        "absoluteBoundingBox": {
+         "x": -6144,
+         "y": 47,
+         "width": 50.703125,
+         "height": 18
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "104:7b",
+        "name": "Button / Search",
+        "type": "INSTANCE",
+        "absoluteBoundingBox": {
+         "x": 5130.53125,
+         "y": 48,
+         "width": 66.234375,
+         "height": 31
+        },
+        "children": [
+         {
+          "id": "104:7",
+          "name": "Search",
+          "type": "TEXT",
+          "characters": "Search",
+          "absoluteBoundingBox": {
+           "x": 5130.53125,
+           "y": 48,
+           "width": 66.234375,
+           "height": 31
+          },
+          "style": {
+           "fontFamily": "Arial",
+           "fontWeight": 400,
+           "fontSize": 13.3333,
+           "lineHeightPx": 15.999959999999998
+          }
+         }
+        ]
+       },
+       {
+        "id": "104:8",
+        "name": "Cart ()",
+        "type": "TEXT",
+        "characters": "Cart ()",
+        "absoluteBoundingBox": {
+         "x": 5208.765625,
+         "y": 54.5,
+         "width": 54.234375,
+         "height": 18
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "104:9",
+        "name": "0",
+        "type": "TEXT",
+        "characters": "0",
+        "absoluteBoundingBox": {
+         "x": 5248.765625,
+         "y": 54.5,
+         "width": 8.90625,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "104:10",
+        "name": "Your cart",
+        "type": "TEXT",
+        "characters": "Your cart",
+        "absoluteBoundingBox": {
+         "x": 4007,
+         "y": 118.4375,
+         "width": 1136,
+         "height": 37
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 700,
+         "fontSize": 32,
+         "lineHeightPx": 38.4
+        }
+       },
+       {
+        "id": "104:11",
+        "name": "Your cart is empty.",
+        "type": "TEXT",
+        "characters": "Your cart is empty.",
+        "absoluteBoundingBox": {
+         "x": 4007,
+         "y": 176.875,
+         "width": 1136,
+         "height": 18
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "104:12b",
+        "name": "Button / Continue shopping",
+        "type": "INSTANCE",
+        "absoluteBoundingBox": {
+         "x": 4007,
+         "y": 210.875,
+         "width": 201.75,
+         "height": 46
+        },
+        "children": [
+         {
+          "id": "104:12",
+          "name": "Continue shopping",
+          "type": "TEXT",
+          "characters": "Continue shopping",
+          "absoluteBoundingBox": {
+           "x": 4007,
+           "y": 210.875,
+           "width": 201.75,
+           "height": 46
+          },
+          "style": {
+           "fontFamily": "Arial",
+           "fontWeight": 700,
+           "fontSize": 16,
+           "lineHeightPx": 19.2
+          }
+         }
+        ]
+       },
+       {
+        "id": "104:13",
+        "name": "Contact",
+        "type": "TEXT",
+        "characters": "Contact",
+        "absoluteBoundingBox": {
+         "x": 3887,
+         "y": 289.875,
+         "width": 55.140625,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "104:14",
+        "name": "Shipping policy",
+        "type": "TEXT",
+        "characters": "Shipping policy",
+        "absoluteBoundingBox": {
+         "x": 3962.140625,
+         "y": 289.875,
+         "width": 107.625,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "104:15",
+        "name": "Instagram",
+        "type": "TEXT",
+        "characters": "Instagram",
+        "absoluteBoundingBox": {
+         "x": 4089.765625,
+         "y": 289.875,
+         "width": 71.140625,
+         "height": 17
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       },
+       {
+        "id": "104:16",
+        "name": "Currency",
+        "type": "TEXT",
+        "characters": "Currency",
+        "absoluteBoundingBox": {
+         "x": 5142.640625,
+         "y": 289.875,
+         "width": 120.359375,
+         "height": 19
+        },
+        "style": {
+         "fontFamily": "Arial",
+         "fontWeight": 400,
+         "fontSize": 16,
+         "lineHeightPx": 19.2
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
