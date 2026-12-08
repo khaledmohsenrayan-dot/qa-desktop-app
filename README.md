@@ -121,6 +121,8 @@ For the mix mode and the new checks it also has:
 - a "comfrot" typo
 - a CTA colour and an image corner radius that differ from Figma
 
+One defect was **found rather than planted**. In the Safari engine, the first click on "Add to cart" right after typing a quantity is ignored, because the shop rewrites the button's label mid-click. Chrome's engine is unaffected. The WebKit test records it as a cross-browser defect.
+
 It also has working behaviors for the journeys to verify: variants, a sold-out size, cart, promo `SAVE10`, a $50 free-shipping threshold, CAD/USD switching, search, a mobile menu and a sitemap-only page.
 
 To regenerate the Figma fixture, run `node scripts/render-design-fixtures.mjs`.

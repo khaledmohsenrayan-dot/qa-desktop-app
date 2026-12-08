@@ -33,6 +33,8 @@ export interface Outcome {
   evidence?: string[];
   findings?: Omit<FindingInput, 'url' | 'pageKey' | 'browser' | 'viewports' | 'scenarioIds'>[];
   findingUrl?: string;
+  /** The state later steps depend on exists (e.g. the item reached the cart) even though this scenario failed. */
+  preconditionMet?: boolean;
 }
 
 export interface JourneyDef {
@@ -303,8 +305,18 @@ export function planJourneys(s: JourneyState, opts: { requested: string[] | 'all
         const unit = parseMoney((await readProduct(p)).price);
         const addBtn = p.locator('button[name=add], form[action*="/cart/add"] [type=submit]').first();
         const addLoc = (await addBtn.count()) ? addBtn : p.getByRole('button', { name: /add to (cart|bag|basket)/i }).first();
+        // A click must produce a visible response. If nothing changes, try once more (as a shopper would)
+        // and record that the first click was ignored.
+        const pageState = () => p.evaluate(() => document.body.innerText.length + '|' + (document.querySelector('[data-cart-count],[class*=cart-count],[class*=CartCount]')?.textContent || '') + '|' + location.href);
+        const beforeAdd = await pageState();
         await addLoc.click();
         await sleep(600);
+        let clicksNeeded = 1;
+        if ((await pageState()) === beforeAdd) {
+          await addLoc.click().catch(() => undefined);
+          await sleep(600);
+          clicksNeeded = (await pageState()) === beforeAdd ? 0 : 2;
+        }
         const feedback = await p.evaluate(() => (document.querySelector('[role=status],.status,[class*=notification],[class*=added]') as HTMLElement | null)?.innerText || '');
         const ev1 = await shot(st, p, `After add to cart (${chosen?.label || 'default'} × ${hasQty ? 2 : 1})`);
         await gotoCart(st, p);
@@ -333,6 +345,14 @@ export function planJourneys(s: JourneyState, opts: { requested: string[] | 'all
             findings: [{ title: 'Cart does not reflect the selected variant/quantity', type: 'Functional', category: 'journey', severity: 'Critical', area: 'Product → cart', expected: `Cart line “${info.title}” — ${chosen?.label ?? 'default'} × ${wantQty}${unit !== null ? ` = ${(unit * wantQty).toFixed(2)}` : ''}.`, actual: problems.join('; '), steps: ['Open the product page.', `Select “${chosen?.label}”.`, `Set quantity ${wantQty}.`, 'Add to cart.', 'Open the cart.'], impact: 'Customers may order the wrong item or quantity.', recommendation: 'Fix the add-to-cart payload / cart rendering.', dedupeKey: `cart-variant:${pathKey(prodUrl)}` }] };
         }
         st.cartLine = { title: info.title, variant: chosen?.label || '', qty: wantQty, unitPrice: unit };
+        if (clicksNeeded === 2) {
+          const engine = /WebKit/i.test(st.browser) ? 'Safari engine (WebKit)' : st.browser;
+          return { result: 'FAIL', preconditionMet: true, actual: `The first click on the add-to-cart button produced no visible response in ${engine}; a second click added the item. Then: cart line “${line!.text}” (qty ${line!.qty}, total ${line!.total}).`, lastStep: 'Cart verified after a second click', evidence: [ev1, ev2.id],
+            findings: [{ title: `Add to cart ignores the first click (${engine})`, type: /WebKit/i.test(st.browser) ? 'Cross-Browser' : 'Functional', category: 'journey', severity: 'High', area: 'Product → add to cart',
+              preconditions: 'Variant selected and quantity edited, then the add button clicked directly.', expected: 'One click adds the item and shows confirmation.', actual: `No click event/response on the first click in ${engine}; the second click worked. (In the Safari engine this typically happens when the page changes the button during the click, e.g. re-rendering its label on the quantity field’s change event.)`,
+              steps: ['Open the product page.', `Select “${chosen?.label}”.`, 'Type a quantity.', 'Click “Add to cart” once (without clicking elsewhere first).', 'Observe that nothing is added.'],
+              impact: 'Safari shoppers may think adding to cart is broken or end up with the wrong quantity.', recommendation: 'Avoid replacing the button’s content during the click (e.g. update the label only when it actually changes) and retest in Safari.', dedupeKey: `firstclick:${pathKey(prodUrl)}` }] };
+        }
         return { result: 'PASS', actual: `Selected “${chosen?.label}”, qty ${wantQty}, unit ${info.price}. Feedback: “${feedback}”. Cart line: “${line!.text}” (qty ${line!.qty}, total ${line!.total}). Persisted after navigation and reload.`, lastStep: 'Cart persistence verified', evidence: [ev1, ev2.id] };
       },
     });
@@ -652,11 +672,12 @@ export function scheduleJourneys(store: RunStore, defs: JourneyDef[], st: Journe
 
 export async function runJourneys(store: RunStore, defs: JourneyDef[], scenarios: Map<string, Scenario>, st: JourneyState, onProgress: (msg: string) => void) {
   const outcomes = new Map<string, ScenarioResult>();
+  const preconditionMet = new Set<string>();
   for (const d of defs) {
     st.session.checkCanceled();
     const sc = scenarios.get(d.key)!;
     onProgress(`Journey: ${d.title}`);
-    const unmet = (d.requires || []).filter((r) => !['PASS', 'PARTIALLY VERIFIED'].includes(outcomes.get(r) || ''));
+    const unmet = (d.requires || []).filter((r) => !['PASS', 'PARTIALLY VERIFIED'].includes(outcomes.get(r) || '') && !preconditionMet.has(r));
     let out: Outcome;
     if (unmet.length) {
       const req = unmet.map((k) => scenarios.get(k)?.id || k).join(', ');
@@ -677,6 +698,7 @@ export async function runJourneys(store: RunStore, defs: JourneyDef[], scenarios
       }
     }
     outcomes.set(d.key, out.result);
+    if (out.preconditionMet) preconditionMet.add(d.key);
     sc.result = out.result;
     sc.actual = out.actual;
     sc.lastVerifiedStep = out.lastStep;

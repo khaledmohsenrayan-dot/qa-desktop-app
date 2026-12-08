@@ -255,7 +255,12 @@ describe('fixture acceptance runs', () => {
     }
     expect(rec.environment.browsers.some((b) => /WebKit/.test(b))).toBe(true);
     expect(wk.some((s) => /Baseline audit/.test(s.title) && s.viewport.startsWith('mobile'))).toBe(true);
-    for (const t of [/non-default in-stock variant/, /Sold-out variant/, /Mobile menu/]) expect(wk.find((s) => t.test(s.title))?.result, String(t)).toBe('PASS');
+    for (const t of [/Sold-out variant/, /Mobile menu/, /Changing quantity/, /Open a product directly/]) expect(wk.find((s) => t.test(s.title))?.result, String(t)).toBe('PASS');
+    // Real Safari-engine behaviour of the fixture shop (found by this test): the first click after editing the
+    // quantity is swallowed because the shop re-renders the button label mid-click. Chromium is unaffected.
+    expect(wk.find((s) => /non-default in-stock variant/.test(s.title))?.result).toBe('FAIL');
+    expect(rec.findings.find((f) => /Add to cart ignores the first click \(Safari engine/.test(f.title))?.type).toBe('Cross-Browser');
+    expect(rec.scenarios.find((s) => !s.title.startsWith('[WebKit]') && /non-default in-stock variant/.test(s.title))?.result).toBe('PASS');
     // the same planted defects are seen in the Safari engine (merged into the existing findings with WebKit listed)
     expect(rec.findings.find((f) => /returns policy/.test(f.title))?.browser).toMatch(/WebKit/);
   }, 600000);
