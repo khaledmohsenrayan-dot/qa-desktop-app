@@ -232,7 +232,22 @@ describe('fixture acceptance runs', () => {
       out.push(`checked: ${await pg.evaluate(() => (document.querySelector('input[name=id]:checked') as HTMLInputElement | null)?.value)}`);
       await pg.locator('input[name=quantity]').fill('2');
       out.push(`add disabled: ${await pg.evaluate(() => (document.querySelector('[name=add]') as HTMLButtonElement).disabled)}`);
+      await pg.evaluate(() => {
+        const w = window as unknown as { __ev: string[] }; w.__ev = [];
+        for (const t of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'submit', 'change', 'invalid']) document.addEventListener(t, (e) => w.__ev.push(`${t}:${(e.target as Element)?.tagName}${(e.target as Element)?.getAttribute?.('name') ? '[' + (e.target as Element).getAttribute('name') + ']' : ''}`), true);
+      });
+      out.push(`button in form: ${await pg.evaluate(() => (document.querySelector('[name=add]') as HTMLButtonElement).form?.id)} validity: ${await pg.evaluate(() => (document.getElementById('product-form') as HTMLFormElement).checkValidity())}`);
+      const box = await pg.locator('button[name=add]').boundingBox();
+      out.push(`button box: ${JSON.stringify(box)} elementFromPoint: ${box ? await pg.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.tagName + '.' + e.className + (e.getAttribute('name') ? '[' + e.getAttribute('name') + ']' : '') : 'none'; }, [box.x + box.width / 2, box.y + box.height / 2]) : ''}`);
       await pg.locator('button[name=add]').click().catch((e) => out.push(`add click failed: ${String(e).split('\n')[0]}`));
+      await pg.waitForTimeout(500);
+      out.push(`events after click: ${await pg.evaluate(() => (window as unknown as { __ev: string[] }).__ev.join(', '))}`);
+      out.push(`cart after click: ${await pg.evaluate(() => localStorage.getItem('fx-cart'))}`);
+      await pg.locator('button[name=add]').focus();
+      await pg.keyboard.press('Enter');
+      await pg.waitForTimeout(500);
+      out.push(`events after Enter: ${await pg.evaluate(() => (window as unknown as { __ev: string[] }).__ev.join(', '))}`);
+      out.push(`cart after Enter: ${await pg.evaluate(() => localStorage.getItem('fx-cart'))}`);
       await pg.waitForTimeout(800);
       out.push(`status: “${await pg.evaluate(() => document.getElementById('status')?.textContent)}” url: ${pg.url()} cart: ${await pg.evaluate(() => localStorage.getItem('fx-cart'))}`);
       console.log('WEBKIT DIAGNOSTICS\n' + out.join('\n'));
