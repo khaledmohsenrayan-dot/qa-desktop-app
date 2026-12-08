@@ -213,6 +213,31 @@ describe('fixture acceptance runs', () => {
     const rec = await runner.run(inputs({ scopeText: 'Homepage → Product → Cart, Navigation on desktop and mobile', includeWebkit: true }));
     const wk = rec.scenarios.filter((s) => s.title.startsWith('[WebKit]'));
     console.log('WEBKIT RESULTS\n' + wk.map((s) => `${s.id} ${s.result} | ${s.viewport} | ${s.title} | ${s.actual.slice(0, 160)}`).join('\n'));
+    console.log('RUN LOG (warnings)\n' + rec.log.filter((l) => l.level !== 'info' || /pop-up|WebKit/i.test(l.message)).map((l) => `${l.level} ${l.message}`).slice(0, 40).join('\n'));
+    if (wk.find((s) => /non-default in-stock variant/.test(s.title))?.result !== 'PASS') {
+      // Diagnostics: replay the add-to-cart steps in WebKit and print what the page did.
+      const { webkit } = await import('playwright');
+      const b = await webkit.launch();
+      const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+      const pg = await ctx.newPage();
+      const out: string[] = [];
+      pg.on('console', (m) => out.push(`console.${m.type()}: ${m.text()}`));
+      pg.on('pageerror', (e) => out.push(`pageerror: ${e.message}`));
+      pg.on('request', (r) => { if (r.method() !== 'GET') out.push(`request ${r.method()} ${r.url()} (${r.resourceType()})`); });
+      await pg.goto(shop.url + '/products/classic-tee');
+      out.push(`banner display: ${await pg.evaluate(() => getComputedStyle(document.getElementById('cookie-banner')!).display)}`);
+      await pg.locator('[data-cookie=reject]').click({ timeout: 5000 }).catch((e) => out.push(`reject click failed: ${String(e).split('\n')[0]}`));
+      out.push(`banner after: ${await pg.evaluate(() => getComputedStyle(document.getElementById('cookie-banner')!).display)}`);
+      await pg.locator('input[name=id][value="102"]').check().catch((e) => out.push(`check failed: ${String(e).split('\n')[0]}`));
+      out.push(`checked: ${await pg.evaluate(() => (document.querySelector('input[name=id]:checked') as HTMLInputElement | null)?.value)}`);
+      await pg.locator('input[name=quantity]').fill('2');
+      out.push(`add disabled: ${await pg.evaluate(() => (document.querySelector('[name=add]') as HTMLButtonElement).disabled)}`);
+      await pg.locator('button[name=add]').click().catch((e) => out.push(`add click failed: ${String(e).split('\n')[0]}`));
+      await pg.waitForTimeout(800);
+      out.push(`status: “${await pg.evaluate(() => document.getElementById('status')?.textContent)}” url: ${pg.url()} cart: ${await pg.evaluate(() => localStorage.getItem('fx-cart'))}`);
+      console.log('WEBKIT DIAGNOSTICS\n' + out.join('\n'));
+      await b.close();
+    }
     expect(rec.environment.browsers.some((b) => /WebKit/.test(b))).toBe(true);
     expect(wk.some((s) => /Baseline audit/.test(s.title) && s.viewport.startsWith('mobile'))).toBe(true);
     for (const t of [/non-default in-stock variant/, /Sold-out variant/, /Mobile menu/]) expect(wk.find((s) => t.test(s.title))?.result, String(t)).toBe('PASS');
