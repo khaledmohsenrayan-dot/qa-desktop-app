@@ -10,6 +10,9 @@ import { buildReport } from '../../src/core/report/docx';
 import { docxText } from '../helpers/unzip.mjs';
 import { startShop, startFigma, startClaude, FIXTURE_FIGMA_TOKEN, FIXTURE_ANTHROPIC_KEY, type Started } from '../helpers/fixtures';
 import type { RunInputs, RunProgressEvent } from '../../src/core/types';
+import { browserAvailability } from '../../src/core/browser/session';
+
+const webkitAvailable = (await browserAvailability()).webkit;
 
 let shop: Started, fig: Started & { fileUrl?: string }, ai: Started;
 const script = loadScript('Website_and_Ecommerce_QA_Script.txt');
@@ -204,6 +207,18 @@ describe('fixture acceptance runs', () => {
     expect(rec.frames.every((f) => f.figma === null)).toBe(true);
     expect(rec.environment.viewports.map((v) => v.name)).toEqual(['desktop']);
   }, 200000);
+
+  test.skipIf(!webkitAvailable)('Safari engine (WebKit) pass: homepage audit and journeys incl. iPhone-size menu', async () => {
+    const { runner } = setup({ claude: null });
+    const rec = await runner.run(inputs({ scopeText: 'Homepage → Product → Cart, Navigation on desktop and mobile', includeWebkit: true }));
+    const wk = rec.scenarios.filter((s) => s.title.startsWith('[WebKit]'));
+    console.log('WEBKIT RESULTS\n' + wk.map((s) => `${s.id} ${s.result} | ${s.viewport} | ${s.title} | ${s.actual.slice(0, 160)}`).join('\n'));
+    expect(rec.environment.browsers.some((b) => /WebKit/.test(b))).toBe(true);
+    expect(wk.some((s) => /Baseline audit/.test(s.title) && s.viewport.startsWith('mobile'))).toBe(true);
+    for (const t of [/non-default in-stock variant/, /Sold-out variant/, /Mobile menu/]) expect(wk.find((s) => t.test(s.title))?.result, String(t)).toBe('PASS');
+    // the same planted defects are seen in the Safari engine (merged into the existing findings with WebKit listed)
+    expect(rec.findings.find((f) => /returns policy/.test(f.title))?.browser).toMatch(/WebKit/);
+  }, 600000);
 
   test('Invalid inputs are rejected before a run starts', () => {
     expect(QaRunner.validateInputs(inputs({ siteUrl: 'notaurl' })).join()).toMatch(/valid website/);
