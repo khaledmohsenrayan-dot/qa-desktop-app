@@ -62,9 +62,34 @@ npm run dist:win               # build the NSIS installer (on Windows)
   - Header, nav and footer links clicked and checked against their destination, plus Browser Back.
   - Destination requests for every discovered link. External links are checked but their sites are not audited.
   - Customer journeys built from what was discovered: navigation → collection → product, homepage → product, search → result → Back, the no-results empty state, non-default variant + quantity 2 → cart (checking line, variant, quantity, total and persistence), sold-out variant, quantity edit, invalid and valid promotion, free-shipping threshold below, crossing and losing eligibility, checkout handoff (stops at the boundary), removal → empty cart, currency switch, and mobile menu → navigate → Back.
-  - Critical journeys repeat in WebKit when it is installed. Otherwise Safari is reported as *NOT TESTED — Tool/Environment Limitation*.
-- **Compare**: frames are matched by name and width and then verified by text-layer overlap. Measured comparison covers font size, weight, button height, vertical gaps and approved copy, recorded in CSS px with expected, rendered and difference values. Claude adds visual-only observations from both captures. These are labelled and capped at *Needs Confirmation*, so they never become confirmed defects without evidence.
-- **Verify**: confirmed findings are re-tested (Section 29) and any that do not reproduce are downgraded. Claude writes the assessment and proposes extra checks, which are validated against the inventory, the origin and the consequential-action rules before the app runs them.
+  - **Safari engine and phones:** tablet runs use the iPad Mini profile and mobile runs the iPhone X profile (screen density, touch, mobile browser identity). The installer bundles WebKit, Safari's engine. The homepage is audited again in WebKit at desktop and phone size, and the critical journeys, including the phone menu, repeat in WebKit. This is emulation, not Apple's Safari on a real iPhone; the report says so. If WebKit is missing, Safari is reported as *NOT TESTED — Tool/Environment Limitation*.
+  - **Pop-ups** (cookie walls, sign-up modals) are closed after every page load, preferring *Reject / Close / Not now* over *Accept*. The robot checks that the pop-up really went away. If its buttons can't be tapped (for example pushed off-screen on a phone), that is reported as a finding.
+- **Compare**: frames are matched by name and width. A match is only *verified* when the frame's width fits the viewport and enough of the text that is **unique to that frame** appears on the page; shared header and footer text doesn't count. Where no frame exists for a width (for example tablet), the match stays pending and responsive checks apply without pixel-perfect rules.
+  - **Measured by the robot** (CSS px, with expected, rendered and difference values): font size and weight, text colour, button background colour and corner radius, button height, horizontal position (padding and alignment), vertical gaps, image size, proportions and corner radius, and approved copy.
+  - **Claude visual review** covers the whole page in aligned slices of about 1.5 screens (up to 6 per page). Each website slice is paired with the matching part of the design using shared text anchors. Visual-only observations are capped at *Needs Confirmation*.
+- **Verify**: confirmed findings are re-tested (Section 29) and any that do not reproduce are downgraded. Then Claude:
+  - reviews each audited page's text and screenshot for spelling, grammar and labels (Section 14). A quote that doesn't appear exactly on the page is rejected. Usability observations are recorded as *Recommendations* (Section 15).
+  - writes the assessment and clearer impact and correction wording (facts, severity and status unchanged).
+  - suggests duplicate findings, which you merge or keep separate in **Review QA Results**.
+  - proposes extra checks, which are validated before they run.
+
+## Mix mode: robot first, Claude when the robot gets stuck
+
+The robot runs every check it has a recipe for. Claude operates the browser only when:
+
+1. **A journey gets stuck**, for example an unusual product page where the robot can't find the size picker or add button. Claude completes the same goal one action at a time.
+2. **A feature has no robot recipe**: sort menus, filters, carousels, quick-add and size guides found during All Scope discovery.
+3. **A pop-up can't be closed** by the robot.
+4. **Frame names don't match** the pages. Claude suggests a frame and the robot verifies it.
+5. **Scope wording is unclear**, for example "Our story". Claude maps it to real links on the site, and the report says how it was interpreted.
+
+Every Claude action is checked before it runs:
+- no purchases, checkout, form submission or account actions
+- no personal data typed
+- no leaving the site
+- a step budget per task
+
+After Claude says it's done, the **app verifies the outcome itself**, for example by reading the cart page for the product, size and quantity. Only a verified outcome is a PASS; Claude's claim alone is *Needs Confirmation*. Without a Claude key these items are reported as *BLOCKED* or *NOT TESTED* with the reason, and the rest of the run is unchanged.
 - **Report**: the verdict and completion gate follow Sections 30–31.
 
 ## Safety and credentials
@@ -87,6 +112,14 @@ The storefront has these deliberate defects:
 - product image without alt text
 - "shiping" typo against the approved design
 - hero subtitle at 16 px against 18 px in Figma
+
+For the mix mode and the new checks it also has:
+- a cookie banner (its buttons end up off-screen on phones because of the overflow defect)
+- a lookbook pop-up only Claude can close
+- an unusual product page (`/products/odd-socks`)
+- a sort menu
+- a "comfrot" typo
+- a CTA colour and an image corner radius that differ from Figma
 
 It also has working behaviors for the journeys to verify: variants, a sold-out size, cart, promo `SAVE10`, a $50 free-shipping threshold, CAD/USD switching, search, a mobile menu and a sitemap-only page.
 

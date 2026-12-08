@@ -58,7 +58,7 @@ try {
     await win.click('#start');
     await win.waitForSelector('#status:not([hidden])');
     const t0 = Date.now();
-    while (Date.now() - t0 < 420000) {
+    while (Date.now() - t0 < 1200000) {
       const verdict = await win.$('#verdict');
       if (verdict) break;
       const txt = await win.evaluate(() => [document.querySelector('#stage')?.textContent, document.querySelector('#elapsed')?.textContent || document.querySelector('#discovery')?.textContent].join(' | '));
@@ -137,6 +137,17 @@ try {
     await shot('04-journeys');
   });
 
+  await step('Claude duplicate suggestion can be approved (merge) from Review QA Results', async () => {
+    await win.click('#tab-frames');
+    await win.waitForSelector('.merge-suggestion');
+    const before = (await win.evaluate(() => window.qa.getRun())).value.findings.length;
+    await win.click('.merge-suggestion button.primary');
+    await win.waitForFunction(() => !document.querySelector('.merge-suggestion'));
+    const rec = (await win.evaluate(() => window.qa.getRun())).value;
+    assert.equal(rec.findings.length, before - 1);
+    assert.equal(rec.merges.length, 1);
+  });
+
   await step('Word export contains saved edits, screenshots, findings and journey checklist', async () => {
     await win.click('#reviewReport');
     const t0 = Date.now();
@@ -145,7 +156,7 @@ try {
     assert.ok(file, 'docx written');
     const buf = fs.readFileSync(path.join(exportDir, file));
     const text = docxText(buf);
-    for (const needle of ['EDITED-NOTE-E2E', 'EDITED-STEP-E2E', 'Journey Checklist', 'A. Executive Summary', 'B. Coverage Matrix', 'D. Detailed Findings', 'K. Not Tested / Blocked / Limitations', 'L. Final QA Verdict', 'DEVELOPMENT FIXTURE RUN', 'Not Fully Tested — Requires Authorization']) assert.ok(text.includes(needle), `report contains ${needle}`);
+    for (const needle of ['Consolidated Findings', 'drafted by Claude', 'EDITED-NOTE-E2E', 'EDITED-STEP-E2E', 'Journey Checklist', 'A. Executive Summary', 'B. Coverage Matrix', 'D. Detailed Findings', 'K. Not Tested / Blocked / Limitations', 'L. Final QA Verdict', 'DEVELOPMENT FIXTURE RUN', 'Not Fully Tested — Requires Authorization']) assert.ok(text.includes(needle), `report contains ${needle}`);
     const media = [...readZip(buf).keys()].filter((k) => k.startsWith('word/media/'));
     assert.ok(media.length >= 3, `screenshots embedded (${media.length})`);
     fs.copyFileSync(path.join(exportDir, file), path.join(shotsDir, 'fixture-report.docx'));

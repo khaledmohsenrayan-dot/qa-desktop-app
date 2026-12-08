@@ -138,7 +138,7 @@ describe('Claude wrapper (real SDK against the stub)', () => {
   test('structured output is schema-validated; rate limits are retried', async () => {
     await control(ai.url, { rateLimitNext: 1 });
     const c = new ClaudeAnalyzer({ apiKey: FIXTURE_ANTHROPIC_KEY, model: 'claude-opus-5-5', baseURL: ai.url, serverFallback: true });
-    const out = await c.compare('SYSTEM', { frameName: 'F', sitePng: fs.readFileSync('fixtures/figma/images/10-2.png'), figmaPng: null, facts: { captures: [{ id: 'site' }] } });
+    const out = await c.compare('SYSTEM', { frameName: 'Home — Desktop', sitePng: fs.readFileSync('fixtures/figma/images/10-2.png'), figmaPng: null, facts: { captures: [{ id: 'site' }], slice: { index: 1, of: 1 } } });
     expect(out.observations[0].captureId).toBe('site');
     const v = await c.verify('SYSTEM', {}, { elements: [{ id: 'EL-1', kind: 'link', pageUrl: 'u' }] });
     expect(v.proposedActions.length).toBe(2);

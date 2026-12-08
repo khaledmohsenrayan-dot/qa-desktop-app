@@ -135,6 +135,8 @@ export interface Finding {
   figmaPin: { nodeId: string; offset: { x: number; y: number }; confirmed: boolean } | null;
   figmaPost: FigmaPostState | null;
   dedupeKey: string;
+  /** Clearer impact/correction wording drafted by Claude (facts unchanged). Preferred in the report when present. */
+  aiWording?: { impact: string; recommendation: string } | null;
 }
 
 export interface Scenario {
@@ -203,7 +205,7 @@ export interface FrameMatch {
   viewport: string;
   state: string;
   websiteEvidenceId: string | null;
-  figma: (FigmaRef & { evidenceId: string | null; width: number; height: number; status: 'verified' | 'pending' | 'manual' | 'unavailable'; reason: string }) | null;
+  figma: (FigmaRef & { evidenceId: string | null; width: number; height: number; status: 'verified' | 'pending' | 'manual' | 'unavailable' | 'suggested'; reason: string }) | null;
   findingIds: string[];
 }
 
@@ -264,6 +266,10 @@ export interface RunRecord {
   limitations: string[];
   model: { name: string | null; calls: number; errors: string[]; assessment: string | null; rejectedActions: string[] };
   clarification: string | null;
+  /** Claude-suggested consolidations awaiting reviewer approval (Section 26). */
+  mergeSuggestions?: { keep: string; merge: string[]; reason: string }[];
+  /** Applied consolidations (merged finding IDs no longer exist as separate findings). */
+  merges?: { from: string; into: string; reason: string; at: string }[];
   verdict: Verdict | null;
   log: RunEventLog[];
 }

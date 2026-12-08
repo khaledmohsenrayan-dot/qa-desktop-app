@@ -1,7 +1,7 @@
 {
   "name": "qa-workspace",
   "productName": "QA Workspace",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Windows desktop app for repeatable website and e-commerce QA with Playwright, Claude and Figma.",
   "main": "dist/main/main.js",
   "private": true,
@@ -16,7 +16,7 @@
     "test": "vitest run",
     "test:e2e": "node scripts/build.mjs && node tests/e2e/electron-e2e.mjs",
     "dist:win": "node scripts/build.mjs && electron-builder --win nsis --publish never",
-    "browsers:bundle": "cross-env PLAYWRIGHT_BROWSERS_PATH=build/ms-playwright playwright install chromium"
+    "browsers:bundle": "cross-env PLAYWRIGHT_BROWSERS_PATH=build/ms-playwright playwright install chromium webkit"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.15.0",

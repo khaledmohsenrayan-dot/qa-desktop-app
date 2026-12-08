@@ -21,7 +21,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run typecheck
       - run: npm test
       - name: Electron end-to-end (fixtures)
@@ -67,7 +67,8 @@ jobs:
         run: |
           $exe = Get-ChildItem release\win-unpacked -Filter "QA Workspace.exe" | Select-Object -First 1
           if (-not $exe) { throw "Packaged exe not found" }
-          if (-not (Test-Path "release\win-unpacked\resources\ms-playwright")) { throw "Bundled Chromium missing" }
+          if (-not (Get-ChildItem "release\win-unpacked\resources\ms-playwright" -Directory -Filter "chromium-*")) { throw "Bundled Chromium missing" }
+          if (-not (Get-ChildItem "release\win-unpacked\resources\ms-playwright" -Directory -Filter "webkit-*")) { throw "Bundled WebKit missing" }
           if (-not (Test-Path "release\win-unpacked\resources\Website_and_Ecommerce_QA_Script.txt")) { throw "QA script missing" }
           $p = Start-Process $exe.FullName -PassThru
           Start-Sleep -Seconds 15

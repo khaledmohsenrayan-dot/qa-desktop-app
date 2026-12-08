@@ -21,6 +21,7 @@ import { FigmaPublisher, prepareCandidates, type PublishCandidate } from '../cor
 import { buildReport } from '../core/report/docx';
 import { browserAvailability } from '../core/browser/session';
 import { redactText } from '../core/util';
+import { computeVerdict } from '../core/verdict';
 import type { RunInputs, RunRecord } from '../core/types';
 
 const E2E = process.env.QA_E2E === '1';
@@ -172,6 +173,22 @@ function registerIpc() {
     if (a.severity && ['Critical', 'High', 'Medium', 'Low'].includes(a.severity)) f.severity = a.severity as typeof f.severity;
     store.saveNow();
     return f;
+  });
+  handle('finding:merge', (_e, a: { keep: string; merge: string[]; reason: string }) => {
+    if (runner) throw new Error('Wait for the run to finish.');
+    const rec = store.rec;
+    if (!rec.findings.some((f) => f.id === a.keep) || !Array.isArray(a.merge) || !a.merge.length) throw new Error('Unknown findings.');
+    store.mergeFindings(a.keep, a.merge.filter((m) => typeof m === 'string'), String(a.reason || 'Same root cause (reviewer-approved).'));
+    rec.verdict = computeVerdict(rec);
+    store.saveNow();
+    candidates = [];
+    return publicRecord(rec);
+  });
+  handle('merge:dismiss', (_e, keep: string) => {
+    const rec = store.rec;
+    rec.mergeSuggestions = (rec.mergeSuggestions ?? []).filter((m) => m.keep !== keep);
+    store.saveNow();
+    return publicRecord(rec);
   });
   handle('frame:setMatch', async (_e, a: { frameKey: string; nodeId: string | null }) => {
     const rec = store.rec;

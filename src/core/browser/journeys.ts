@@ -3,7 +3,8 @@ import type { BrowserSession } from './session';
 import type { RunStore } from '../runStore';
 import type { InventoryPage, Scenario, ScenarioResult, ViewportSpec } from '../types';
 import { makeFinding, type FindingInput } from '../findings';
-import { collectFacts, type PageFacts } from './inpage';
+import { collectFacts, looksLikeProduct, type PageFacts } from './inpage';
+import type { BrowserAgent } from '../ai/agent';
 import { pathKey, sameOrigin, sleep } from '../util';
 
 export interface JourneyState {
@@ -20,6 +21,8 @@ export interface JourneyState {
   product?: { url: string; title: string };
   cartLine?: { title: string; variant: string; qty: number; unitPrice: number | null };
   collectionUrl?: string;
+  /** Claude-driven fallback; null when Claude is not configured. */
+  agent?: BrowserAgent | null;
 }
 
 export interface Outcome {
@@ -43,7 +46,20 @@ export interface JourneyDef {
   requires?: string[];
   mobile?: boolean;
   run: (s: JourneyState) => Promise<Outcome>;
+  /** Mix mode: plain-language goal for Claude when the robot recipe gets stuck (BLOCKED). */
+  agent?: {
+    start: (s: JourneyState) => string;
+    goal: (s: JourneyState) => string;
+    /** Independent check by the app after Claude reports done. null = cannot verify. */
+    verify: (s: JourneyState, page: Page, report: { variant: string | null; quantity: number | null } | null) => Promise<{ ok: boolean | null; detail: string }>;
+  };
 }
+
+async function isProductPage(p: Page): Promise<boolean> { return looksLikeProduct(await p.evaluate(collectFacts)); }
+const verifyProduct = async (_s: JourneyState, p: Page) => {
+  const f = await p.evaluate(collectFacts);
+  return looksLikeProduct(f) ? { ok: true, detail: `App check: landed on product page “${f.h1[0] || f.title}” with a cart control.` } : { ok: null, detail: `App check: page “${f.h1[0] || f.title}” does not show a recognisable cart control.` };
+};
 
 export function parseMoney(text: string | null | undefined): number | null {
   if (!text) return null;
@@ -132,6 +148,7 @@ export function planJourneys(s: JourneyState, opts: { requested: string[] | 'all
     key: 'nav-collection-product', journey: 'Navigation → collection → product', title: 'Navigate from the homepage menu to a collection, then open a product', critical: true,
     preconditions: 'Homepage loaded at desktop.', expected: 'Navigation reaches a collection listing products; selecting a product opens its detail page with a matching title and an add-to-cart control.',
     steps: ['Open the homepage.', 'Click a navigation link to a collection.', 'Verify products are listed.', 'Click the first product.', 'Verify the product page title matches the product card.'],
+    agent: { start: (st) => st.homeUrl, goal: () => 'From the homepage, use the main navigation to open a product listing (collection or category), then open the detail page of one product.', verify: verifyProduct },
     run: async (st) => {
       const p = await page(st);
       await st.session.goto(p, st.homeUrl);
@@ -168,6 +185,7 @@ export function planJourneys(s: JourneyState, opts: { requested: string[] | 'all
     key: 'home-product', journey: 'Homepage → product', title: 'Open a product directly from the homepage', critical: true,
     preconditions: 'Homepage loaded at desktop.', expected: 'A homepage product card opens the matching product detail page.',
     steps: ['Open the homepage.', 'Click a product card.', 'Verify the product page title matches and add-to-cart is present.'],
+    agent: { start: (st) => st.homeUrl, goal: () => 'From the homepage, open the detail page of any product shown on the page.', verify: verifyProduct },
     run: async (st) => {
       const p = await page(st);
       await st.session.goto(p, st.homeUrl);
@@ -192,7 +210,12 @@ export function planJourneys(s: JourneyState, opts: { requested: string[] | 'all
       key: 'search-results-product', journey: 'Search → results → product', title: 'Search for a known product, open it, use Browser Back', critical: true,
       preconditions: 'A product title is known from discovery.', expected: 'Results include the product; it opens; Back returns to the results.',
       steps: ['Open the homepage.', 'Search for a word from a known product title.', 'Verify the product appears in results.', 'Open it.', 'Use Browser Back and verify results are shown again.'],
-      run: async (st) => {
+      agent: {
+        start: (st) => st.homeUrl,
+        goal: (st) => `Use the site search to search for “${(st.product?.title || products[0].title).split(/\s+/)[0]}”, then open a matching product from the results.`,
+        verify: async (st, p) => { const term = (st.product?.title || products[0].title).split(/\s+/)[0].toLowerCase(); const f = await p.evaluate(collectFacts); const ok = f.h1.some((h) => h.toLowerCase().includes(term)) && looksLikeProduct(f); return { ok: ok ? true : null, detail: ok ? `App check: product page “${f.h1[0]}” matches “${term}”.` : 'App check: could not confirm a matching product page.' }; },
+      },
+    run: async (st) => {
         const p = await page(st);
         const target = st.product?.title || products[0].title;
         const term = target.split(/\s+/).find((w) => w.length > 3) || target;
@@ -248,7 +271,24 @@ export function planJourneys(s: JourneyState, opts: { requested: string[] | 'all
       key: 'variant-to-cart', journey: 'Variant selection → cart', title: 'Select a non-default in-stock variant, quantity 2, add to cart, verify the cart line', critical: true,
       preconditions: 'An in-stock product is available.', expected: 'The cart contains exactly the selected variant with quantity 2 and a line total of 2 × unit price, and persists after navigation and reload.',
       steps: ['Open the product page.', 'Select a non-default in-stock variant.', 'Set quantity to 2.', 'Add to cart and verify feedback.', 'Open the cart.', 'Verify product, variant, quantity and line total.', 'Navigate away, reload the cart and verify it persists.'],
-      run: async (st) => {
+      agent: {
+        start: (st) => st.product?.url || products[0].rawUrl,
+        goal: () => 'On this product page, choose a size/variant that is in stock (prefer one that is not preselected), set the quantity to 2, add it to the cart/basket, then open the cart page. Report the variant you chose and the quantity.',
+        verify: async (st, p, report) => {
+          const title = (await p.evaluate(() => document.title)).split('·')[0].trim();
+          const prodTitle = st.product?.title || products[0].title;
+          await gotoCart(st, p);
+          const c = await readCart(p);
+          const body = await p.evaluate(() => document.body.innerText);
+          const hasTitle = body.toLowerCase().includes(prodTitle.toLowerCase());
+          const variantOk = !!report?.variant && new RegExp(`\\b${report.variant.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(c.rows.find((r) => r.text.toLowerCase().includes(prodTitle.toLowerCase()))?.text || body);
+          const qtyOk = report?.quantity != null && (c.rows.some((r) => r.text.toLowerCase().includes(prodTitle.toLowerCase()) && r.qty === report.quantity) || new RegExp(`(qty|quantity|×|x)\\s*:?\\s*${report.quantity}\\b`, 'i').test(body));
+          void title;
+          if (hasTitle && variantOk && qtyOk) { st.cartLine = { title: prodTitle, variant: report!.variant!, qty: report!.quantity!, unitPrice: null }; return { ok: true, detail: `App check on the cart page: “${prodTitle}”, variant ${report!.variant}, quantity ${report!.quantity} present.` }; }
+          return { ok: hasTitle ? false : null, detail: `App check on the cart page: product ${hasTitle ? 'present' : 'not found'}, variant ${variantOk ? 'matches' : 'not confirmed'}, quantity ${qtyOk ? 'matches' : 'not confirmed'}.` };
+        },
+      },
+    run: async (st) => {
         const p = await page(st);
         const prodUrl = st.product?.url || products[0].rawUrl;
         await st.session.goto(p, prodUrl);
@@ -300,7 +340,12 @@ export function planJourneys(s: JourneyState, opts: { requested: string[] | 'all
       key: 'sold-out-variant', journey: 'Variant selection → cart', title: 'Sold-out variant cannot be added to cart', critical: true,
       preconditions: 'Product with a sold-out variant.', expected: 'Selecting a sold-out variant disables add-to-cart (or labels it sold out) and the cart is unchanged.',
       steps: ['Open a product with a sold-out variant.', 'Select the sold-out variant.', 'Verify add-to-cart is disabled / sold out.', 'Verify the cart count is unchanged.'],
-      run: async (st) => {
+      agent: {
+        start: (st) => st.product?.url || products[0].rawUrl,
+        goal: () => 'On this product page, find a size/variant that is sold out or unavailable, select it if possible, and report whether it can still be added to the cart. Do not add anything to the cart.',
+        verify: async (_st, p) => { const blocked = await p.evaluate(() => Array.from(document.querySelectorAll('button,[role=button],input[type=submit]')).some((b) => { const t = ((b as HTMLElement).innerText || (b as HTMLInputElement).value || '').toLowerCase(); return /sold out|unavailable|out of stock/.test(t) || ((b as HTMLButtonElement).disabled && /(cart|bag|basket)/.test(t)); })); return { ok: blocked ? true : null, detail: blocked ? 'App check: the purchase control shows sold out/unavailable or is disabled.' : 'App check: could not confirm that the purchase control is blocked.' }; },
+      },
+    run: async (st) => {
         const p = await page(st);
         for (const prod of [st.product?.url, ...products.map((x) => x.rawUrl)].filter(Boolean) as string[]) {
           await st.session.goto(p, prod);
@@ -438,7 +483,12 @@ export function planJourneys(s: JourneyState, opts: { requested: string[] | 'all
     defs.push({
       key: 'cart-remove', journey: 'Cart', title: 'Removing the last item shows the empty-cart state', critical: false, requires: ['variant-to-cart'],
       preconditions: 'Cart has the item added earlier.', expected: 'After removal the cart shows an empty state and the header count is 0.', steps: ['Open the cart.', 'Remove the line.', 'Verify the empty state.'],
-      run: async (st) => {
+      agent: {
+        start: (st) => new URL('/cart', st.homeUrl).toString(),
+        goal: () => 'Remove every item from the cart so it is empty. Do not check out.',
+        verify: async (_st, p) => { const c = await readCart(p); return c.empty ? { ok: true, detail: 'App check: the cart shows its empty state.' } : { ok: null, detail: 'App check: could not confirm the empty-cart state.' }; },
+      },
+    run: async (st) => {
         const p = await page(st);
         await gotoCart(st, p);
         const rm = p.locator('[data-remove], button:has-text("Remove"), a:has-text("Remove"), [aria-label*=remove i]').first();
@@ -514,7 +564,77 @@ export function planJourneys(s: JourneyState, opts: { requested: string[] | 'all
     },
   });
 
+  if (opts.requested === 'all') defs.push(...exploreFeatures(s));
   return defs;
+}
+
+const FEATURES: { kind: string; match: (e: PageFacts['elements'][number]) => boolean; goal: string; expect: 'order' | 'list' | 'change' }[] = [
+  { kind: 'Sort control', match: (e) => (e.kind === 'input' || e.kind === 'currency') && /sort/i.test(`${e.label} ${e.extra?.name ?? ''}`), goal: 'Use the sort control to sort the products differently (for example by price), then stop.', expect: 'order' },
+  { kind: 'Filters', match: (e) => e.kind === 'input' && /filter/i.test(`${e.label} ${e.extra?.name ?? ''}`), goal: 'Apply one product filter, then stop. Do not leave the listing page.', expect: 'list' },
+  { kind: 'Carousel', match: (e) => (e.kind === 'button' || e.kind === 'toggle') && /\b(next|previous|prev|slide)\b/i.test(e.label), goal: 'Move the carousel/slider to the next slide, then stop.', expect: 'change' },
+  { kind: 'Quick add / quick view', match: (e) => (e.kind === 'button' || e.kind === 'link') && /quick (add|view|shop)/i.test(e.label), goal: 'Open the quick view / quick add for one product and confirm what appears, then close it. Do not check out.', expect: 'change' },
+  { kind: 'Size guide', match: (e) => (e.kind === 'button' || e.kind === 'link' || e.kind === 'toggle') && /size (guide|chart)/i.test(e.label), goal: 'Open the size guide, confirm it shows size information, then close it.', expect: 'change' },
+];
+
+async function snapshot(p: Page) {
+  return p.evaluate(() => {
+    const vis = (el: Element) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight * 3; };
+    const text = Array.from(document.querySelectorAll('main *,body > *')).filter((e) => e.children.length === 0 && vis(e)).map((e) => (e as HTMLElement).innerText || '').join('|');
+    let h = 0; for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
+    return { url: location.href, products: Array.from(document.querySelectorAll('a[href*="/products/"]')).filter(vis).map((a) => (a.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 40), hash: h };
+  });
+}
+
+/** Features found during discovery that have no robot recipe: Claude explores, the app verifies the state change. */
+function exploreFeatures(s: JourneyState): JourneyDef[] {
+  const defs: JourneyDef[] = [];
+  for (const f of FEATURES) {
+    const page = s.pages.find((p) => s.facts.get(p.key)?.elements.some((e) => e.visible && f.match(e)));
+    if (!page) continue;
+    defs.push({
+      key: `explore-${f.kind}`, journey: 'Features without a robot recipe', title: `${f.kind} on ${page.title || page.key} (Claude-assisted)`, critical: false,
+      preconditions: 'Found during discovery.', expected: f.expect === 'order' ? 'Product order changes after sorting.' : f.expect === 'list' ? 'The product list changes after filtering.' : 'The component visibly responds.',
+      steps: ['Open the page.', f.goal, 'The app compares the page state before and after.'],
+      run: async (st) => {
+        if (!st.agent) return { result: 'NOT TESTED', actual: `${f.kind} found on ${page.url}; it needs Claude-assisted exploration.`, lastStep: 'Discovered', incompleteReason: 'Claude is not configured, and the robot has no recipe for this feature.' };
+        const p = await st.session.newPage(st.vp);
+        try {
+          await st.session.goto(p, page.rawUrl);
+          st.session.resetDiagnostics(p);
+          const before = await snapshot(p);
+          const r = await st.agent.run(st.session, p, st.vp, f.goal, 6);
+          const after = await snapshot(p);
+          const errs = st.session.diagnostics(p).pageErrors;
+          const changed = f.expect === 'order' ? before.products.join('|') !== after.products.join('|') && before.products.length === after.products.length
+            : f.expect === 'list' ? before.products.join('|') !== after.products.join('|') : before.hash !== after.hash || before.url !== after.url;
+          const steps = r.log.join(' → ');
+          if (errs.length) return { result: 'FAIL', actual: `${steps}. Page error: ${errs[0]}`, lastStep: 'Explored', evidence: r.evidence,
+            findings: [{ title: `JavaScript error while using ${f.kind.toLowerCase()}`, type: 'Technical', category: 'technical', severity: 'Medium', area: f.kind, expected: 'No script errors.', actual: errs.join(' | '), steps: [`Open ${page.url}.`, f.goal], impact: 'The feature may not work for customers.', recommendation: 'Fix the script error.', dedupeKey: `jserr:${errs[0].slice(0, 80)}` }] };
+          if (r.status === 'done' && changed) return { result: 'PASS', actual: `[Claude-assisted] ${steps}. App check: ${f.expect === 'order' ? `order ${before.products.join(', ')} → ${after.products.join(', ')}` : 'page state changed'}.`, lastStep: 'Verified by the app', evidence: r.evidence };
+          return { result: 'NEEDS CONFIRMATION', actual: `[Claude-assisted] ${steps}. App check: ${changed ? 'state changed' : 'no change detected'}; Claude status: ${r.status}.`, lastStep: 'Explored', incompleteReason: 'The outcome could not be verified independently by the app.', evidence: r.evidence };
+        } finally { await p.close().catch(() => undefined); }
+      },
+    });
+  }
+  return defs;
+}
+
+async function agentFallback(st: JourneyState, d: JourneyDef, robot: Outcome): Promise<Outcome> {
+  const vp = d.mobile && st.mobileVp ? st.mobileVp : st.vp;
+  const p = await st.session.newPage(vp);
+  try {
+    await st.session.goto(p, d.agent!.start(st));
+    const r = await st.agent!.run(st.session, p, vp, d.agent!.goal(st));
+    const steps = r.log.join(' → ');
+    const prefix = `Robot: ${robot.actual} Claude-assisted retry: ${steps}.`;
+    if (r.status === 'done') {
+      const v = await d.agent!.verify(st, p, r.report);
+      if (v.ok === true) { if (d.key.includes('product')) st.product = { url: p.url(), title: (await p.evaluate(collectFacts)).h1[0] || '' }; return { result: 'PASS', actual: `[Claude-assisted] ${prefix} ${v.detail}`, lastStep: 'Verified by the app', evidence: r.evidence }; }
+      return { result: 'NEEDS CONFIRMATION', actual: `[Claude-assisted] ${prefix} Claude reported done; ${v.detail}`, lastStep: 'Claude reported done', incompleteReason: 'Claude reported success but the app could not verify the outcome independently.', evidence: r.evidence };
+    }
+    if (r.status === 'impossible') return { result: 'NEEDS CONFIRMATION', actual: `[Claude-assisted] ${prefix} Claude could not complete it: ${r.report?.summary ?? ''}`, lastStep: 'Claude could not complete', incompleteReason: 'Neither the robot nor Claude could complete this; it may be a defect or an unsupported design. Check manually.', evidence: r.evidence };
+    return { ...robot, actual: `${prefix}`, incompleteReason: `${robot.incompleteReason || ''} Claude-assisted retry also stopped (${r.status}).`.trim(), evidence: [...(robot.evidence || []), ...r.evidence] };
+  } finally { await p.close().catch(() => undefined); }
 }
 
 /** Plan scenarios up front so progress shows completed vs. inventoried, then execute in order. */
@@ -546,6 +666,14 @@ export async function runJourneys(store: RunStore, defs: JourneyDef[], scenarios
         if ((e as Error).name === 'CanceledError' || /canceled by operator/i.test((e as Error).message)) throw e;
         out = { result: 'BLOCKED', actual: `The browser step failed: ${(e as Error).message.split('\n')[0]}`, lastStep: 'Error', incompleteReason: 'Browser automation error; see the run log.' };
         store.log('warn', `Journey ${d.key} error: ${(e as Error).message.split('\n')[0]}`);
+      }
+    }
+    if (out.result === 'BLOCKED' && !unmet.length && d.agent) {
+      if (st.agent) {
+        onProgress(`Claude-assisted retry: ${d.title}`);
+        out = await agentFallback(st, d, out);
+      } else {
+        out = { ...out, incompleteReason: `${out.incompleteReason || ''} The robot recipe could not finish; Claude-assisted retry needs a Claude key.`.trim() };
       }
     }
     outcomes.set(d.key, out.result);

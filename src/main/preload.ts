@@ -25,6 +25,8 @@ contextBridge.exposeInMainWorld('qa', {
   clearRun: () => invoke('run:clear'),
   saveFinding: (a: unknown) => invoke('finding:save', a),
   setFrameMatch: (a: unknown) => invoke('frame:setMatch', a),
+  mergeFindings: (keep: string, merge: string[], reason: string) => invoke('finding:merge', { keep, merge, reason }),
+  dismissMerge: (keep: string) => invoke('merge:dismiss', keep),
   exportReport: (pendingEdits: number) => invoke('report:export', { pendingEdits }),
   prepareFigma: () => invoke('figma:prepare'),
   publishFigma: (findingIds: string[], pendingEdits: number) => invoke('figma:publish', { findingIds, confirmed: true, pendingEdits }),

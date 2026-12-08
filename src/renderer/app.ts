@@ -9,7 +9,7 @@ interface QaApi {
   testClaude(): Promise<R<any>>; testFigma(u: string): Promise<R<any>>; installBrowser(): Promise<R<any>>;
   getRun(): Promise<R<RunRecord | null>>; validateRun(i: unknown): Promise<R<string[]>>; startRun(i: unknown): Promise<R<{ started: boolean }>>;
   cancelRun(): Promise<R<any>>; continueLogin(): Promise<R<any>>; clearRun(): Promise<R<boolean>>;
-  saveFinding(a: unknown): Promise<R<Finding>>; setFrameMatch(a: unknown): Promise<R<RunRecord>>; exportReport(p: number): Promise<R<{ saved: boolean; path?: string }>>;
+  saveFinding(a: unknown): Promise<R<Finding>>; mergeFindings(keep: string, merge: string[], reason: string): Promise<R<RunRecord>>; dismissMerge(keep: string): Promise<R<RunRecord>>; setFrameMatch(a: unknown): Promise<R<RunRecord>>; exportReport(p: number): Promise<R<{ saved: boolean; path?: string }>>;
   prepareFigma(): Promise<R<any>>; publishFigma(ids: string[], p: number): Promise<R<any>>; resolveFigma(id: string, posted: boolean): Promise<R<RunRecord>>; openExternal(u: string): Promise<R<any>>;
   onProgress(cb: (e: any) => void): () => void; onFinished(cb: (e: any) => void): () => void; onError(cb: (e: any) => void): () => void; onAwaitingLogin(cb: (e: any) => void): () => void; onInstallProgress(cb: (e: any) => void): () => void;
 }
@@ -230,6 +230,7 @@ function findingEditor(f: Finding, n: number | null): HTMLElement {
   const stepsWrap = h('div', { hidden: !state.showSteps.has(frameKey) }, h('label', { for: stepsTa.id, text: 'Reproduction steps' }), stepsTa);
   notesWrap.dataset.notesFor = frameKey; stepsWrap.dataset.stepsFor = frameKey;
   box.append(notesWrap, stepsWrap);
+  if (f.aiWording) box.append(h('p', { class: 'muted', text: `Impact (drafted by Claude): ${f.aiWording.impact}` }));
   if (f.measurements.length) box.append(h('p', { class: 'muted', text: 'Measured: ' + f.measurements.map((m) => `${m.property} expected ${m.expected}${m.unit}, rendered ${m.rendered}${m.unit} (${m.difference}${m.unit})`).join('; ') }));
   box.append(h('div', { class: 'actions' },
     h('button', { class: 'primary save', onclick: async () => {
@@ -321,6 +322,14 @@ function renderReview() {
   root.append(h('div', { class: 'actions' },
     h('button', { class: 'primary', id: 'reviewReport', onclick: exportReport, disabled: state.dirty.size > 0 }, 'Download Report'),
     h('span', { class: 'dirty', id: 'dirtySummary', text: state.dirty.size ? `${state.dirty.size} unsaved edit(s) — export and posting are disabled until saved or discarded.` : '' })));
+  for (const m of run.mergeSuggestions ?? []) {
+    const title = (id: string) => run.findings.find((f) => f.id === id)?.title ?? id;
+    root.append(h('div', { class: 'banner merge-suggestion' },
+      h('strong', { text: 'Possible duplicate (suggested by Claude): ' }), `${m.merge.map((id) => `${id} “${title(id)}”`).join(', ')} may share a root cause with ${m.keep} “${title(m.keep)}”. ${m.reason}`,
+      h('div', { class: 'actions' },
+        h('button', { class: 'primary', onclick: async () => { if (state.dirty.size) { toast('Save or discard edits first.'); return; } const r = await call(qa.mergeFindings(m.keep, m.merge, m.reason)); if (r) { state.run = r; state.figma = null; toast(`Merged into ${m.keep}.`); renderReview(); } } }, `Merge into ${m.keep}`),
+        h('button', { onclick: async () => { const r = await call(qa.dismissMerge(m.keep)); if (r) { state.run = r; renderReview(); } } }, 'Keep separate'))));
+  }
   root.append(h('div', { class: 'card filters' },
     sel('category', 'Category', ['design', 'responsive', 'functional', 'journey', 'links', 'content', 'usability', 'accessibility', 'technical'].map((c) => [c, c])),
     sel('severity', 'Severity', ['Critical', 'High', 'Medium', 'Low'].map((c) => [c, c])),

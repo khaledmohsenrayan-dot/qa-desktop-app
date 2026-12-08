@@ -52,7 +52,7 @@ export class RunStore {
       stage: 'validating',
       status: 'running',
       progress: { startedAt: now, finishedAt: null, elapsedMs: 0, pagesDiscovered: 0, controlsDiscovered: 0, queueRemaining: 0, scenariosTotal: 0, scenariosDone: 0, scenariosAddedByDiscovery: 0, currentActivity: 'Validating inputs' },
-      environment: { browsers: [], viewports, emulation: 'Viewport emulation in a desktop browser engine (not physical devices).', os: process.platform, locale: 'en-US' },
+      environment: { browsers: [], viewports, emulation: 'Device emulation in desktop browser engines: desktop 1440×900; tablet uses the iPad Mini profile (768×1024, 2× density, touch, mobile user agent); mobile uses the iPhone X profile (375×812, 3× density, touch, mobile user agent). Not physical devices.', os: process.platform, locale: 'en-US' },
       inventory: { pages: [], elements: [], journeys: [], omitted: [], queue: [], sampling: [] },
       scenarios: [], routeChecks: [], findings: [], evidence: [], frames: [], figmaFrames: [],
       passedChecks: [], limitations: [],
@@ -113,6 +113,7 @@ export class RunStore {
     const existing = this.rec.findings.find((x) => x.dedupeKey === f.dedupeKey);
     if (existing) {
       for (const v of f.viewports) if (!existing.viewports.includes(v)) existing.viewports.push(v);
+      if (f.browser && !existing.browser.includes(f.browser)) existing.browser += `, ${f.browser}`;
       for (const s of f.scenarioIds) if (!existing.scenarioIds.includes(s)) existing.scenarioIds.push(s);
       for (const e of f.evidenceIds) if (!existing.evidenceIds.includes(e)) existing.evidenceIds.push(e);
       for (const m of f.measurements) existing.measurements.push(m);
@@ -126,6 +127,29 @@ export class RunStore {
     this.rec.findings.push(finding);
     this.scheduleSave();
     return finding;
+  }
+
+  /** Merge findings that share a root cause into one (reviewer-approved). Evidence, viewports and scenarios are kept. */
+  mergeFindings(keepId: string, mergeIds: string[], reason: string) {
+    const rec = this.rec;
+    const keep = rec.findings.find((f) => f.id === keepId);
+    if (!keep) throw new Error(`Finding ${keepId} not found`);
+    for (const id of mergeIds) {
+      if (id === keepId) continue;
+      const f = rec.findings.find((x) => x.id === id);
+      if (!f) continue;
+      for (const v of f.viewports) if (!keep.viewports.includes(v)) keep.viewports.push(v);
+      for (const e of f.evidenceIds) if (!keep.evidenceIds.includes(e)) keep.evidenceIds.push(e);
+      for (const sc of f.scenarioIds) if (!keep.scenarioIds.includes(sc)) keep.scenarioIds.push(sc);
+      keep.measurements.push(...f.measurements);
+      keep.original.note += `\nMerged ${f.id} (${f.title}) — same root cause.`;
+      for (const s of rec.scenarios) s.findingIds = Array.from(new Set(s.findingIds.map((x) => (x === id ? keepId : x))));
+      for (const fm of rec.frames) fm.findingIds = Array.from(new Set(fm.findingIds.map((x) => (x === id ? keepId : x))));
+      rec.findings = rec.findings.filter((x) => x.id !== id);
+      (rec.merges ??= []).push({ from: id, into: keepId, reason, at: new Date().toISOString() });
+    }
+    rec.mergeSuggestions = (rec.mergeSuggestions ?? []).filter((m) => m.keep !== keepId && !mergeIds.includes(m.keep));
+    this.saveNow();
   }
 
   scheduleSave() {

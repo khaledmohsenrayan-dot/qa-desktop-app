@@ -169,8 +169,11 @@ export function findOverflowers(): { selector: string; label: string; right: num
 }
 
 /** Text elements with computed typography, for measured design comparison. */
-export function collectTextFacts(): { text: string; rect: { x: number; y: number; width: number; height: number }; fontSize: number; fontWeight: number; lineHeight: number | null; selector: string }[] {
-  const out: { text: string; rect: { x: number; y: number; width: number; height: number }; fontSize: number; fontWeight: number; lineHeight: number | null; selector: string }[] = [];
+export interface TextFact { text: string; rect: { x: number; y: number; width: number; height: number }; fontSize: number; fontWeight: number; lineHeight: number | null; selector: string; color: string; background: string | null; radius: number | null }
+export interface ImageFact { rect: { x: number; y: number; width: number; height: number }; naturalWidth: number; naturalHeight: number; objectFit: string; radius: number; src: string; alt: string | null }
+
+export function collectTextFacts(): TextFact[] {
+  const out: TextFact[] = [];
   const els = document.querySelectorAll('h1,h2,h3,h4,p,a,button,label,legend,span,td,th,li,div');
   els.forEach((el, idx) => {
     const own = Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').replace(/\s+/g, ' ').trim();
@@ -179,9 +182,25 @@ export function collectTextFacts(): { text: string; rect: { x: number; y: number
     if (!r.width || !r.height) return;
     const cs = getComputedStyle(el);
     if (cs.visibility === 'hidden' || cs.display === 'none') return;
-    out.push({ text: own, rect: { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height }, fontSize: parseFloat(cs.fontSize), fontWeight: parseInt(cs.fontWeight, 10) || 400, lineHeight: cs.lineHeight === 'normal' ? null : parseFloat(cs.lineHeight), selector: `${el.tagName.toLowerCase()}#${idx}` });
+    const bg = cs.backgroundColor;
+    const hasBg = !!bg && bg !== 'transparent' && !/rgba\(\s*0,\s*0,\s*0,\s*0\s*\)/.test(bg);
+    out.push({
+      text: own, rect: { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height }, fontSize: parseFloat(cs.fontSize), fontWeight: parseInt(cs.fontWeight, 10) || 400,
+      lineHeight: cs.lineHeight === 'normal' ? null : parseFloat(cs.lineHeight), selector: `${el.tagName.toLowerCase()}#${idx}`,
+      color: cs.color, background: hasBg ? bg : null, radius: hasBg ? parseFloat(cs.borderTopLeftRadius) || 0 : null,
+    });
   });
   return out;
+}
+
+/** Visible images with rendered geometry, for measured comparison with Figma image layers. */
+export function collectImageFacts(): ImageFact[] {
+  return Array.from(document.querySelectorAll('img')).flatMap((img) => {
+    const r = img.getBoundingClientRect();
+    const cs = getComputedStyle(img);
+    if (!r.width || !r.height || cs.visibility === 'hidden' || cs.display === 'none') return [];
+    return [{ rect: { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height }, naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight, objectFit: cs.objectFit, radius: parseFloat(cs.borderTopLeftRadius) || 0, src: (img.currentSrc || img.src).slice(0, 200), alt: img.getAttribute('alt') }];
+  });
 }
 
 /** Focus indicator snapshot for the active element. */
@@ -199,4 +218,44 @@ export function focusSnapshot(): { selector: string; label: string; outline: str
     border: `${cs.borderTopWidth} ${cs.borderTopStyle} ${cs.borderTopColor}`,
     rect: { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height },
   };
+}
+
+/** Detects an overlay that blocks the page (cookie walls, modals, interstitials) and lists its buttons. */
+export function findBlockingOverlay(): { label: string; buttons: { selector: string; label: string }[] } | null {
+  const vw = innerWidth, vh = innerHeight;
+  const points: [number, number][] = [[vw / 2, vh / 2], [vw / 2, vh - 12], [vw / 4, vh / 3]];
+  const cssPath = (el: Element): string => {
+    const parts: string[] = []; let cur: Element | null = el;
+    while (cur && cur.nodeType === 1 && cur !== document.documentElement) {
+      if (cur.id && /^[A-Za-z][\w-]*$/.test(cur.id)) { parts.unshift('#' + cur.id); break; }
+      const parent: Element | null = cur.parentElement; if (!parent) break;
+      const same = Array.from(parent.children).filter((c) => c.tagName === cur!.tagName);
+      parts.unshift(same.length > 1 ? `${cur.tagName.toLowerCase()}:nth-of-type(${same.indexOf(cur) + 1})` : cur.tagName.toLowerCase());
+      cur = parent;
+    }
+    return parts.join(' > ');
+  };
+  for (const [x, y] of points) {
+    let el = document.elementFromPoint(x, y);
+    while (el && el !== document.body) {
+      const cs = getComputedStyle(el);
+      if (cs.position === 'fixed') {
+        const r = el.getBoundingClientRect();
+        const coverage = (Math.min(r.right, vw) - Math.max(r.left, 0)) * (Math.min(r.bottom, vh) - Math.max(r.top, 0)) / (vw * vh);
+        const isNavBar = r.height < 140 && (r.top <= 0 || r.bottom >= vh) && !el.matches('[role=dialog],[aria-modal=true]') && !/cookie|consent|gdpr|privacy/i.test(el.id + ' ' + el.className + ' ' + (el.getAttribute('aria-label') || ''));
+        if ((coverage > 0.35 || el.matches('[role=dialog],[aria-modal=true]') || /cookie|consent|gdpr/i.test(el.id + ' ' + el.className + ' ' + (el.getAttribute('aria-label') || ''))) && !isNavBar) {
+          const buttons = Array.from(el.querySelectorAll('button,a,[role=button],[tabindex]')).filter((b) => { const br = b.getBoundingClientRect(); return br.width > 0 && br.height > 0; })
+            .map((b) => ({ selector: cssPath(b), label: ((b.getAttribute('aria-label') || (b as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim()).slice(0, 60) }));
+          return { label: (el.getAttribute('aria-label') || (el as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim().slice(0, 80), buttons };
+        }
+      }
+      el = el.parentElement;
+    }
+  }
+  return null;
+}
+
+/** Product-page heuristic used outside the page: standard add-to-cart OR a button that puts something in a cart/bag/basket. */
+export function looksLikeProduct(f: PageFacts): boolean {
+  return f.hasAddToCart || f.elements.some((e) => (e.kind === 'button' || e.kind === 'add-to-cart') && /\b(cart|bag|basket)\b/i.test(e.label) && !/\b(view|go to|open)\b/i.test(e.label));
 }

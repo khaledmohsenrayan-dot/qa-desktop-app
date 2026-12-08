@@ -49,13 +49,13 @@ main{max-width:1200px;margin:0 auto;padding:0 32px}
 .hero{padding:72px 0 56px;text-align:center}
 .hero h1{font-size:48px;line-height:56px;margin:0 0 16px}
 .hero .subtitle{font-size:${design ? 18 : 16}px;line-height:28px;margin:0 0 32px;color:#444}
-.btn{display:inline-block;background:#2449ba;color:#fff;text-decoration:none;padding:14px 28px;border-radius:8px;font-size:16px;font-weight:700;border:0;cursor:pointer}
+.btn{display:inline-block;background:${design ? '#2449ba' : '#3358c9'};color:#fff;text-decoration:none;padding:14px 28px;border-radius:8px;font-size:16px;font-weight:700;border:0;cursor:pointer}
 .btn[disabled]{background:#9aa4bf;cursor:not-allowed}
 .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f5a623;outline-offset:2px}
 .shipping-note{text-align:center;font-size:16px;margin:0 0 40px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-bottom:48px}
 .card{text-decoration:none;display:block}
-.card img{width:100%;aspect-ratio:1;display:block;border-radius:8px}
+.card img{width:100%;height:auto;aspect-ratio:1;display:block;border-radius:${design ? 12 : 8}px}
 .card h3{font-size:17px;margin:12px 0 4px}
 .price{font-weight:700}
 .faq{max-width:720px;margin:0 auto 56px}
@@ -103,6 +103,14 @@ const clientJs = `
   window.fx={money:money,cart:cart,save:save};
   document.querySelectorAll('[data-price]').forEach(function(el){el.textContent=money(+el.getAttribute('data-price'))});
   count();
+  var cb=document.getElementById('cookie-banner');
+  if(cb){try{if(!localStorage.getItem('fx-cookies'))cb.style.display='flex'}catch(e){cb.style.display='flex'}
+    cb.querySelectorAll('[data-cookie]').forEach(function(b){b.addEventListener('click',function(){localStorage.setItem('fx-cookies',b.getAttribute('data-cookie'));cb.style.display='none'})})}
+  var od=document.getElementById('odd-dismiss');if(od){od.addEventListener('click',function(){document.getElementById('odd-popup').remove()})}
+  var sort=document.getElementById('sort');if(sort){sort.addEventListener('change',function(){var u=new URL(location.href);u.searchParams.set('sort_by',sort.value);location.href=u.toString()})}
+  var odd=document.getElementById('odd-product');
+  if(odd){var chosen=null;odd.querySelectorAll('[role=radio]').forEach(function(c){c.addEventListener('click',function(){odd.querySelectorAll('[role=radio]').forEach(function(x){x.setAttribute('aria-checked','false');x.style.outline=''});c.setAttribute('aria-checked','true');c.style.outline='2px solid #2449ba';chosen=c.getAttribute('data-size')})});
+    document.getElementById('odd-add').addEventListener('click',function(){var m=document.getElementById('odd-msg');if(!chosen){m.textContent='Pick a size first.';return}var q=Math.max(1,parseInt(document.getElementById('odd-qty').value,10)||1);var c=cart();var id=400+['S','M','L'].indexOf(chosen);var ex=c.find(function(l){return l.id===id});if(ex)ex.qty+=q;else c.push({id:id,handle:'odd-socks',title:'Odd Socks',variant:chosen,price:900,qty:q});save(c);m.textContent='In your basket: Odd Socks ('+chosen+') x '+q})}
   var sel=document.getElementById('currency');
   if(sel){sel.value=cur();sel.addEventListener('change',function(){localStorage.setItem('fx-currency',sel.value);location.reload()})}
   var t=document.querySelector('.menu-toggle');var nav=document.getElementById('site-nav');
@@ -143,7 +151,14 @@ const clientJs = `
   }
 })();`;
 
-function layout({ title, body, design }) {
+const COOKIE_BANNER = `<div id="cookie-banner" role="dialog" aria-label="Cookie preferences" style="position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:50">
+<div style="background:#fff;width:100%;padding:20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><p style="margin:0;flex:1">We use cookies to improve your experience.</p>
+<button type="button" data-cookie="reject">Reject non-essential</button><button type="button" data-cookie="accept">Accept all</button></div></div>`;
+// Deliberately unusual pop-up (no dialog role, no close label): the robot cannot dismiss it; Claude can.
+const ODD_POPUP = `<div id="odd-popup" style="position:fixed;inset:0;background:rgba(20,20,20,.6);z-index:60;display:flex;align-items:center;justify-content:center">
+<div style="background:#fff;padding:28px;border-radius:12px;max-width:360px;text-align:center"><p>Join the lookbook club for early access!</p><span id="odd-dismiss" tabindex="0" style="cursor:pointer;text-decoration:underline">Maybe later</span></div></div>`;
+
+function layout({ title, body, design, extra }) {
   const shippingCopy = design ? 'Free shipping on orders over $50' : 'Free shiping on orders over $50';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title} · Fixture Goods</title><style>${css(design)}</style></head><body>
@@ -170,6 +185,7 @@ function layout({ title, body, design }) {
   </ul>
   <label>Currency <select id="currency" name="currency"><option value="USD">USD</option><option value="CAD">CAD</option></select></label>
 </footer>
+${design ? '' : COOKIE_BANNER}${extra || ''}
 <script>${clientJs}</script></body></html>`;
 }
 
@@ -190,8 +206,20 @@ function page(pathname, query, design) {
 </section>` });
   }
   if (pathname === '/collections/all' || pathname === '/collections/new') {
-    const list = pathname === '/collections/new' ? PRODUCTS.slice(0, 2) : PRODUCTS;
-    return layout({ design, title: pathname === '/collections/new' ? 'New in' : 'Shop all', body: `<h1>${pathname === '/collections/new' ? 'New in' : 'Shop all'}</h1><div class="grid">${list.map((p) => card(p, 0, true)).join('')}</div>` });
+    let list = pathname === '/collections/new' ? PRODUCTS.slice(0, 2) : [...PRODUCTS];
+    const sortBy = query.get('sort_by') || 'manual';
+    if (sortBy === 'price-asc') list.sort((a, b) => a.price - b.price);
+    if (sortBy === 'price-desc') list.sort((a, b) => b.price - a.price);
+    const sortUi = pathname === '/collections/all' ? `<label>Sort by <select id="sort" name="sort_by">${[['manual', 'Featured'], ['price-asc', 'Price, low to high'], ['price-desc', 'Price, high to low']].map(([v, t]) => `<option value="${v}"${v === sortBy ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : '';
+    return layout({ design, title: pathname === '/collections/new' ? 'New in' : 'Shop all', body: `<h1>${pathname === '/collections/new' ? 'New in' : 'Shop all'}</h1>${sortUi}<div class="grid">${list.map((p) => card(p, 0, true)).join('')}</div>` });
+  }
+  if (pathname === '/products/odd-socks') {
+    // Deliberately unusual product markup: no radios, no "add to cart" wording, no quantity name.
+    return layout({ design, title: 'Odd Socks', body: `<div class="pdp" id="odd-product"><img src="/images/tee.svg" alt="Odd Socks" width="600" height="600"><div>
+<h1>Odd Socks</h1><p class="price" data-price="900"></p>
+<div aria-label="Choose a size" style="display:flex;gap:8px;margin:20px 0">${['S', 'M', 'L'].map((z) => `<div role="radio" aria-checked="false" tabindex="0" data-size="${z}" style="border:1px solid #999;border-radius:6px;padding:8px 14px;cursor:pointer">${z}</div>`).join('')}</div>
+<label>How many <input id="odd-qty" type="text" inputmode="numeric" value="1" style="width:60px"></label><br><br>
+<button class="btn" type="button" id="odd-add">Put it in my basket</button><p id="odd-msg" role="status"></p></div></div>` });
   }
   const m = pathname.match(/^\/products\/([a-z-]+)$/);
   if (m) {
@@ -199,7 +227,7 @@ function page(pathname, query, design) {
     if (!p) return null;
     const firstAvail = p.variants.find((v) => v.available);
     return layout({ design, title: p.title, body: `<div class="pdp"><img src="/images/${p.image}.svg" alt="${p.title}" width="600" height="600"><div>
-<h1>${p.title}</h1><p class="price" data-price="${p.price}" data-product-price></p>
+<h1>${p.title}</h1><p class="price" data-price="${p.price}" data-product-price></p><p class="desc">Made from organic cotton for everyday ${design ? 'comfort' : 'comfrot'}.</p>
 <form id="product-form" action="/cart/add" method="post" data-handle="${p.handle}" data-title="${p.title}" data-unit-price="${p.price}">
 <fieldset><legend>Size</legend><div class="opts">${p.variants.map((v) => `<label><input type="radio" name="id" value="${v.id}" data-option="${v.option}" data-available="${v.available}"${v === firstAvail ? ' checked' : ''}>${v.option}${v.available ? '' : ' (sold out)'}</label>`).join('')}</div></fieldset>
 <label for="quantity">Quantity</label><br><input class="qty" id="quantity" name="quantity" type="number" min="1" value="1"><br>
@@ -213,7 +241,7 @@ function page(pathname, query, design) {
   }
   if (pathname === '/pages/about') return layout({ design, title: 'About', body: '<h1>About us</h1><p>We make everyday essentials.</p>' });
   if (pathname === '/pages/contact') return layout({ design, title: 'Contact', body: '<h1>Contact</h1><form action="/contact" method="post"><label for="email">Email</label><input id="email" name="email" type="email"><label for="msg">Message</label><textarea id="msg" name="msg"></textarea><button type="submit">Send</button></form>' });
-  if (pathname === '/pages/lookbook') return layout({ design, title: 'Lookbook', body: '<h1>Lookbook</h1><p>Only reachable through the sitemap.</p>' });
+  if (pathname === '/pages/lookbook') return layout({ design, title: 'Lookbook', body: '<h1>Lookbook</h1><p>Only reachable through the sitemap.</p>', extra: design ? '' : ODD_POPUP });
   if (pathname === '/checkout') return layout({ design, title: 'Checkout', body: '<h1>Checkout</h1><p>Payment form (fixture). QA must not submit.</p>' });
   return null;
 }

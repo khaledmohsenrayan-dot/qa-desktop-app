@@ -22,6 +22,27 @@ function jsonBlock(text, label) {
   try { return JSON.parse(text.slice(start, endMarker > 0 ? endMarker : undefined)); } catch { return null; }
 }
 
+// Scripted browser agent for the fixture shop (deterministic; real Claude decides from the screenshot).
+function agentStep(text) {
+  const goal = (text.match(/GOAL: (.*)/) || [])[1] || '';
+  const history = ((text.split('HISTORY:\n')[1] || '').split('\n').filter((l) => /^\d+\. /.test(l) && !/Rejected/.test(l)));
+  const els = (jsonBlock(text, 'ELEMENTS_JSON') || {}).elements || [];
+  const act = (type, el, value, status = 'continue', report = {}) => ({ thought: '[Fixture model] scripted step', action: { type, elementId: el ? el.id : null, value: value ?? null }, status, report: { summary: report.summary || '', variant: report.variant ?? null, quantity: report.quantity ?? null } });
+  const find = (re, pred = () => true) => els.find((e) => re.test(e.label) && pred(e));
+  if (/pop-up/i.test(goal)) { const b = find(/maybe later|close|not now|no thanks|dismiss/i); return b ? act('click', b, null, 'done', { summary: 'Closed the pop-up.' }) : act('none', null, null, 'impossible', { summary: 'No close control visible.' }); }
+  if (/quantity to 2/i.test(goal)) {
+    const n = history.length;
+    if (n === 0) { const v = els.find((e) => (e.role === 'radio' || e.type === 'radio') && e.label === 'M') || els.find((e) => e.role === 'radio' || e.type === 'radio'); return v ? act('click', v) : act('none', null, null, 'impossible', { summary: 'No variant control found.' }); }
+    if (n === 1) { const q = find(/how many|qty|quantity/i, (e) => e.tag === 'input'); return q ? act('fill', q, '2') : act('none', null, null, 'impossible', { summary: 'No quantity field.' }); }
+    if (n === 2) { const b = find(/(cart|basket|bag)/i, (e) => e.tag === 'button'); return b ? act('click', b) : act('none', null, null, 'impossible', { summary: 'No add button.' }); }
+    if (n === 3) { const c = els.find((e) => e.tag === 'a' && /cart|basket|bag/i.test(e.label) && /\/cart/.test(e.href || '')); return c ? act('click', c) : act('none', null, null, 'impossible', { summary: 'No cart link.' }); }
+    return act('none', null, null, 'done', { summary: 'Added M × 2 and opened the cart.', variant: 'M', quantity: 2 });
+  }
+  if (/sort control/i.test(goal)) { const s = els.find((e) => e.tag === 'select' && /sort/i.test(e.label)); return s ? act('select_option', s, 'price-desc', 'done', { summary: 'Sorted by price, high to low.' }) : act('none', null, null, 'impossible', { summary: 'No sort control.' }); }
+  if (/Remove every item/i.test(goal)) { const r = find(/remove/i); return r ? act('click', r) : act('none', null, null, 'done', { summary: 'Cart is empty.' }); }
+  return act('none', null, null, 'impossible', { summary: '[Fixture model] No scripted behaviour for this goal.' });
+}
+
 export function startAnthropicStub({ port = 0, host = '127.0.0.1' } = {}) {
   const state = { requests: [], rateLimitNext: 0, failNext: 0 };
   const server = http.createServer(async (req, res) => {
@@ -49,7 +70,8 @@ export function startAnthropicStub({ port = 0, host = '127.0.0.1' } = {}) {
       if (task === 'design-compare') {
         const facts = jsonBlock(text, 'FACTS_JSON') || {};
         const cap = (facts.captures || [])[0];
-        out = { observations: cap ? [{
+        const firstSlice = /Home — Desktop/.test(text) && /"index":1\b/.test(text);
+        out = { observations: cap && firstSlice ? [{
           captureId: cap.id,
           title: '[Fixture model] Visual check of hero imagery requires confirmation',
           category: 'design', type: 'Visual/UI', severity: 'Low', status: 'NEEDS CONFIRMATION',
@@ -67,9 +89,27 @@ export function startAnthropicStub({ port = 0, host = '127.0.0.1' } = {}) {
             ...(el ? [{ type: 'hover', elementId: el.id, value: null, pageUrl: el.pageUrl, reason: 'Check hover state of a navigation link.' }] : []),
             { type: 'click', elementId: 'el-not-in-inventory', value: null, pageUrl: 'https://evil.example/', reason: 'Fixture: an out-of-scope action that must be rejected.' },
           ],
-          duplicates: [],
+          duplicates: (() => { const f = (jsonBlock(text, 'RUN_SUMMARY_JSON') || {}).findings || []; const d = f.filter((x) => x.type === 'Design/Figma Mismatch'); return d.length >= 2 ? [{ keep: d[0].id, merge: [d[1].id], reason: '[Fixture model] Suggested consolidation for testing the merge flow.' }] : []; })(),
           severityNotes: [],
         };
+      } else if (task === 'agent-step') {
+        out = agentStep(text);
+      } else if (task === 'frame-match') {
+        const c = (jsonBlock(text, 'CANDIDATES_JSON') || {}).candidates || [];
+        out = { choice: c[0]?.nodeId ?? null, reason: '[Fixture model] picked the first candidate (closest width).' };
+      } else if (task === 'scope-resolve') {
+        const terms = JSON.parse((text.match(/TERMS: (\[.*\])/) || [])[1] || '[]');
+        const links = (jsonBlock(text, 'LINKS_JSON') || {}).links || [];
+        out = { matches: terms.map((t) => ({ term: t, paths: /story|about|who we are/i.test(t) ? links.filter((l) => /about/i.test(l.path)).map((l) => l.path) : [] })) };
+      } else if (task === 'content-review') {
+        const pageText = (text.split('PAGE_TEXT:')[1] || '').split('END_PAGE_TEXT')[0];
+        const content = [];
+        if (/comfrot/.test(pageText)) content.push({ quote: 'everyday comfrot', kind: 'spelling', problem: '[Fixture model] “comfrot” is misspelled.', suggestion: 'everyday comfort' });
+        content.push({ quote: 'Text that is not on this page at all', kind: 'spelling', problem: '[Fixture model] invented quote that must be rejected.', suggestion: 'n/a' });
+        out = { content, usability: !/URL: https?:\/\/[^/\s]+\/(\?|\s|$)/.test(text) ? [] : [{ title: '[Fixture model] Primary call to action could be more prominent on small screens', observation: 'Fixture usability observation.', suggestion: 'Consider a larger tap target.', severity: 'Low' }] };
+      } else if (task === 'write-up') {
+        const f = (jsonBlock(text, 'FINDINGS_JSON') || {}).findings || [];
+        out = { items: f.map((x) => ({ id: x.id, impact: `[Fixture model] Customers are affected by: ${x.title}.`, recommendation: `[Fixture model] Correct “${x.area}” so it matches the expected result.` })) };
       } else {
         out = { ok: true };
       }

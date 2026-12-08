@@ -41,6 +41,15 @@ describe('fixture acceptance runs', () => {
     expect(titles).toMatch(/Image is missing alternative text/);
     expect(titles).toMatch(/Copy differs from the approved design \(“shiping→shipping”\)/);
     expect(titles).toMatch(/Font size of “Considered basics/);
+    expect(titles).toMatch(/Button “Shop the collection” background colour differs from Figma/);
+    expect(titles).toMatch(/Image corner radius differs from Figma \(12px → 8px\)/);
+    const colour = rec.findings.find((f) => /background colour/.test(f.title))!;
+    expect(colour.measurements[0]).toMatchObject({ expected: '#2449BA', rendered: '#3358C9', measured: true });
+    // no false design findings: every design mismatch is one of the planted defects
+    for (const f of rec.findings.filter((x) => x.type === 'Design/Figma Mismatch')) expect(f.title).toMatch(/Considered basics|Shop the collection|corner radius/);
+    // the cookie wall was dismissed (least-consenting option), and its off-screen buttons on phones were reported
+    expect(rec.limitations.join('\n')).toMatch(/Closed pop-up “Cookie preferences” using “Reject non-essential”/);
+    expect(titles).toMatch(/Pop-up “Cookie preferences” cannot be tapped at 375px/);
     // the working accordion and mobile menu pass
     expect(rec.scenarios.find((s) => /delivery take/.test(s.title) && s.viewport.startsWith('desktop'))?.result).toBe('PASS');
     expect(rec.scenarios.find((s) => /Menu “Menu”/.test(s.title) && s.viewport.startsWith('mobile'))?.result).toBe('PASS');
@@ -107,10 +116,69 @@ describe('fixture acceptance runs', () => {
     expect(rec.inventory.journeys.length).toBeGreaterThan(3);
     expect(rec.inventory.journeys).toEqual(expect.arrayContaining(['Navigation → collection → product', 'Search → results → product', 'Variant selection → cart', 'Market / currency switching', 'Mobile navigation']));
     for (const t of ['Navigate from the homepage menu', 'Search for a known product', 'Switching currency', 'Mobile menu']) expect(rec.scenarios.find((s) => s.title.startsWith(t))?.result, t).toBe('PASS');
+    expect(rec.inventory.journeys).toContain('Features without a robot recipe');
     expect(rec.scenarios.find((s) => /no matching products/.test(s.title))?.result).toBe('PASS');
     expect(rec.limitations.join('\n')).toMatch(/Claude API not configured/);
+    expect(rec.scenarios.find((s) => /^Sort control/.test(s.title))?.result).toBe('NOT TESTED');
+    expect(rec.limitations.join('\n')).toMatch(/blocked the page and the robot could not identify its close control \(Claude not configured\)/);
     expect(rec.scenarios.find((s) => /Checkout handoff/.test(s.title))?.critical).toBe(false);
   }, 400000);
+
+  test('Mix: an unusual product page blocks the robot; Claude completes it and the app verifies the cart', async () => {
+    const { runner } = setup();
+    const rec = await runner.run(inputs({ scopeText: '/products/odd-socks → Cart on desktop', promoCode: 'SAVE10' }));
+    const add = rec.scenarios.find((s) => /non-default in-stock variant/.test(s.title))!;
+    expect(add.result).toBe('PASS');
+    expect(add.actual).toMatch(/^\[Claude-assisted\] Robot: The browser step failed/);
+    expect(add.actual).toMatch(/App check on the cart page: “Odd Socks”, variant M, quantity 2 present/);
+    // downstream robot journeys continue on the verified cart
+    for (const t of [/Changing quantity/, /Invalid discount/, /Removing the last item/]) expect(rec.scenarios.find((s) => t.test(s.title))?.result).toBe('PASS');
+  }, 300000);
+
+  test('Mix without Claude: the same page is reported BLOCKED with the reason', async () => {
+    const { runner } = setup({ claude: null });
+    const rec = await runner.run(inputs({ scopeText: '/products/odd-socks → Cart on desktop' }));
+    const add = rec.scenarios.find((s) => /non-default in-stock variant/.test(s.title))!;
+    expect(add.result).toBe('BLOCKED');
+    expect(add.incompleteReason).toMatch(/needs a Claude key/);
+    expect(rec.scenarios.find((s) => /Changing quantity/.test(s.title))?.result).toBe('BLOCKED');
+  }, 300000);
+
+  test('All Scope with Claude: odd pop-up, unknown features, honest frame matching, review and write-ups', async () => {
+    const { runner } = setup();
+    const rec = await runner.run(inputs({ scopeMode: 'all', scopeText: '', maxPages: 12, promoCode: 'SAVE10' }));
+    expect(rec.limitations.join('\n')).toMatch(/Claude closed pop-up “Join the lookbook club/);
+    const sort = rec.scenarios.find((s) => /^Sort control/.test(s.title))!;
+    expect(sort.result).toBe('PASS');
+    expect(sort.actual).toMatch(/App check: order .* → /);
+    // frames: shared header/footer text no longer "verifies" a wrong frame; no frame for tablet width
+    const fr = (k: string) => rec.frames.find((f) => f.key === k)!.figma!;
+    expect(fr('/collections/all@desktop').status).toBe('pending');
+    expect(fr('/@tablet').status).toBe('pending');
+    expect(fr('/@tablet').reason).toMatch(/No approved frame for this viewport width/);
+    expect(fr('/@desktop').status).toBe('verified');
+    for (const f of rec.findings.filter((x) => x.type === 'Design/Figma Mismatch')) expect(f.title).toMatch(/Considered basics|Shop the collection|Continue shopping|Add to cart|corner radius/);
+    // 404 page is a broken link, not an audited page
+    expect(rec.inventory.pages.some((p) => p.key === '/pages/shipping-policy')).toBe(false);
+    expect(rec.findings.filter((f) => /404/.test(f.title))).toHaveLength(1);
+    // content review: invented quotes rejected; real typo reported once
+    expect(rec.model.rejectedActions.join('\n')).toMatch(/quote “Text that is not on this page at all” is not on/);
+    expect(rec.findings.filter((f) => /comfrot/.test(`${f.title} ${f.actual}`))).toHaveLength(1);
+    expect(rec.findings.some((f) => f.status === 'RECOMMENDATION' && f.type === 'UX/Usability')).toBe(true);
+    // duplicate suggestions await approval; write-ups present on confirmed findings
+    expect(rec.mergeSuggestions?.length).toBeGreaterThan(0);
+    expect(rec.findings.filter((f) => f.status === 'CONFIRMED ISSUE').every((f) => f.aiWording)).toBe(true);
+    // slices: long mobile page reviewed in more than one slice
+    expect(rec.frames.find((f) => f.key === '/@mobile')!.figma!.reason).toMatch(/covered 2 of 2 slice/);
+  }, 600000);
+
+  test('Mix: scope wording the robot cannot resolve is mapped by Claude to a real page', async () => {
+    const { runner } = setup();
+    const rec = await runner.run(inputs({ scopeText: 'Our story on desktop' }));
+    expect(rec.inventory.pages.find((p) => p.key === '/pages/about')?.audited).toBe(true);
+    expect(rec.limitations.join('\n')).toMatch(/“Our story” was interpreted by Claude as \/pages\/about/);
+    expect(rec.clarification).toBeNull();
+  }, 200000);
 
   test('Cancel preserves partial coverage and still yields a reportable record', async () => {
     const { runner, store } = setup({ claude: null });

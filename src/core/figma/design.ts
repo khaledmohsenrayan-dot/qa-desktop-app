@@ -45,14 +45,49 @@ function walkText(node: FigmaNode, out: { node: FigmaNode; parentButton: FigmaNo
   for (const c of node.children || []) walkText(c, out, isButton ? node : parentButton);
 }
 
-export interface DomText { text: string; rect: { x: number; y: number; width: number; height: number }; fontSize: number; fontWeight: number; lineHeight: number | null }
+export interface DomText { text: string; rect: { x: number; y: number; width: number; height: number }; fontSize: number; fontWeight: number; lineHeight: number | null; color?: string; background?: string | null; radius?: number | null }
+export interface DomImage { rect: { x: number; y: number; width: number; height: number }; radius: number; src: string; alt: string | null }
+
+type RGB = { r: number; g: number; b: number };
+function cssToRgb(c: string | null | undefined): RGB | null {
+  const m = c?.match(/rgba?\(([^)]+)\)/); if (!m) return null;
+  const p = m[1].split(',').map((x) => parseFloat(x));
+  if (p.length > 3 && p[3] === 0) return null;
+  return { r: p[0], g: p[1], b: p[2] };
+}
+function figmaFill(n: FigmaNode | null | undefined): RGB | null {
+  const f = (n as { fills?: { type: string; visible?: boolean; color?: { r: number; g: number; b: number; a?: number }; opacity?: number }[] } | null)?.fills?.find((x) => x.type === 'SOLID' && x.visible !== false && x.color);
+  if (!f || !f.color || (f.opacity ?? 1) * (f.color.a ?? 1) < 0.05) return null;
+  return { r: Math.round(f.color.r * 255), g: Math.round(f.color.g * 255), b: Math.round(f.color.b * 255) };
+}
+const hex = (c: RGB) => '#' + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+const colorDist = (a: RGB, b: RGB) => Math.sqrt((a.r - b.r) ** 2 + (a.g - b.g) ** 2 + (a.b - b.b) ** 2);
+/** Visible colour difference threshold (RGB distance). Anti-aliasing/rounding stays well below it. */
+const COLOR_TOLERANCE = 12;
+function walkImages(n: FigmaNode, out: FigmaNode[] = []): FigmaNode[] {
+  const fills = (n as { fills?: { type: string }[] }).fills;
+  if (fills?.some((f) => f.type === 'IMAGE') && n.absoluteBoundingBox) out.push(n);
+  for (const c of n.children || []) walkImages(c, out);
+  return out;
+}
+
+/** Normalized text of every text layer in a frame (used to find layers distinctive to one frame). */
+export function frameTextKeys(n: FigmaNode, out: string[] = []): string[] {
+  if (n.type === 'TEXT' && n.characters) out.push(normalizeText(n.characters));
+  for (const c of n.children || []) frameTextKeys(c, out);
+  return out;
+}
 
 export interface CompareResult {
+  /** Normalized text of matched layers (for distinctive-layer verification). */
+  matchedKeys: string[];
   matched: number;
   total: number;
   measurements: Measurement[];
   findings: (FindingInput & { figmaPin: { nodeId: string; offset: { x: number; y: number } } })[];
   measuredProperties: string[];
+  /** Matched text positions (site page y, Figma frame y) used to align slices of long pages. */
+  anchors: { siteY: number; figY: number }[];
 }
 
 function wordDiff(dom: string, fig: string): string {
@@ -67,7 +102,7 @@ function wordDiff(dom: string, fig: string): string {
  * vertical gaps. Near-identical text is reported as an approved-copy difference.
  */
 export function compareFrame(args: {
-  frameNode: FigmaNode; dom: DomText[]; evidence: Evidence; vp: ViewportSpec; pageUrl: string; pageKey: string; browser: string; tolerancePx: number; frameName: string;
+  frameNode: FigmaNode; dom: DomText[]; images?: DomImage[]; evidence: Evidence; vp: ViewportSpec; pageUrl: string; pageKey: string; browser: string; tolerancePx: number; frameName: string;
 }): CompareResult {
   const { frameNode, dom, evidence, vp, tolerancePx } = args;
   const origin = frameNode.absoluteBoundingBox || { x: 0, y: 0, width: vp.width, height: 0 };
@@ -145,6 +180,95 @@ export function compareFrame(args: {
       }
     }
   }
+  // Colours, button styling and horizontal position of matched layers
+  for (const p of pairs) {
+    const label = `“${p.fig.characters!.slice(0, 40)}”`;
+    const key = normalizeText(p.fig.characters!).slice(0, 60);
+    const fc = figmaFill(p.fig), dc = cssToRgb(p.dom.color);
+    if (fc && dc) {
+      props.push('text colour');
+      const d = colorDist(fc, dc);
+      const m: Measurement = { id: mid('tc'), property: `text colour of ${label}`, expected: hex(fc), rendered: hex(dc), difference: `ΔRGB ${d.toFixed(1)}`, unit: '', viewport: vpl, measured: true };
+      measurements.push(m);
+      if (d > COLOR_TOLERANCE) findings.push({ ...common, title: `Text colour of ${label} differs from Figma`, type: 'Design/Figma Mismatch', category: 'design', severity: 'Low', area: `Text ${label}`,
+        expected: `Figma “${args.frameName}”: text colour ${hex(fc)}.`, actual: `Rendered text colour ${hex(dc)} (RGB distance ${d.toFixed(1)}).`, steps: [`Open ${args.pageUrl} at ${vpl}.`, `Inspect the colour of ${label}.`],
+        impact: 'Colour deviates from the approved design.', recommendation: `Use ${hex(fc)}.`, pin: pinFor(evidence, p.dom.rect), measurements: [m], dedupeKey: `tcolor:${key}:${hex(fc)}>${hex(dc)}`, figmaPin: figPin(p.fig) });
+    }
+    if (p.btn) {
+      const fb = figmaFill(p.btn), db = cssToRgb(p.dom.background);
+      if (fb && db) {
+        props.push('button background colour');
+        const d = colorDist(fb, db);
+        const m: Measurement = { id: mid('bg'), property: `background colour of button ${label}`, expected: hex(fb), rendered: hex(db), difference: `ΔRGB ${d.toFixed(1)}`, unit: '', viewport: vpl, measured: true };
+        measurements.push(m);
+        if (d > COLOR_TOLERANCE) findings.push({ ...common, title: `Button ${label} background colour differs from Figma`, type: 'Design/Figma Mismatch', category: 'design', severity: d > 60 ? 'Medium' : 'Low', area: `Button ${label}`,
+          expected: `Figma “${args.frameName}”: background ${hex(fb)}.`, actual: `Rendered background ${hex(db)} (RGB distance ${d.toFixed(1)}).`, steps: [`Open ${args.pageUrl} at ${vpl}.`, `Inspect the background colour of button ${label}.`],
+          impact: 'A primary control does not match the approved brand colour.', recommendation: `Use ${hex(fb)} for the button background.`, pin: pinFor(evidence, p.dom.rect), measurements: [m], dedupeKey: `btnbg:${key}:${hex(fb)}>${hex(db)}`, figmaPin: figPin(p.fig) });
+      }
+      const fr = (p.btn as { cornerRadius?: number }).cornerRadius;
+      if (typeof fr === 'number' && typeof p.dom.radius === 'number') {
+        props.push('corner radius');
+        const diff = Math.round((p.dom.radius - fr) * 10) / 10;
+        const m: Measurement = { id: mid('br'), property: `corner radius of button ${label}`, expected: fr, rendered: p.dom.radius, difference: `${diff > 0 ? '+' : ''}${diff}`, unit: 'px', viewport: vpl, measured: true };
+        measurements.push(m);
+        if (Math.abs(diff) > 1) findings.push({ ...common, title: `Button ${label} corner radius differs from Figma`, type: 'Design/Figma Mismatch', category: 'design', severity: 'Low', area: `Button ${label}`,
+          expected: `Corner radius ${fr}px.`, actual: `Rendered corner radius ${p.dom.radius}px (${m.difference}px).`, steps: [`Open ${args.pageUrl} at ${vpl}.`, `Inspect button ${label}.`], impact: 'Component styling differs from design.', recommendation: `Use a ${fr}px radius.`,
+          pin: pinFor(evidence, p.dom.rect), measurements: [m], dedupeKey: `btnr:${key}`, figmaPin: figPin(p.fig) });
+      }
+    }
+    // Horizontal position (padding/alignment). Report only when both the left edge and the centre moved,
+    // so a width change caused by a font difference is not double-counted.
+    const fb2 = p.fig.absoluteBoundingBox!;
+    const fl = fb2.x - origin.x, fcx = fl + fb2.width / 2, dl = p.dom.rect.x, dcx = dl + p.dom.rect.width / 2;
+    props.push('horizontal position');
+    const dLeft = Math.round(dl - fl), dCenter = Math.round(dcx - fcx);
+    const tol = Math.max(4, tolerancePx);
+    // Very short labels ("M", "S") are ambiguous anchors: skip position checks for them.
+    if (p.fig.characters!.trim().length >= 4 && Math.abs(dLeft) > tol && Math.abs(dCenter) > tol && !findings.some((f) => f.dedupeKey === `font:${key}`)) {
+      const m: Measurement = { id: mid('x'), property: `left edge of ${label}`, expected: Math.round(fl), rendered: Math.round(dl), difference: `${dLeft > 0 ? '+' : ''}${dLeft}`, unit: 'px', viewport: vpl, measured: true };
+      measurements.push(m);
+      findings.push({ ...common, title: `Horizontal position of ${label} differs from Figma`, type: 'Design/Figma Mismatch', category: 'design', severity: 'Low', area: `Layout around ${label}`,
+        expected: `Left edge at ${Math.round(fl)}px from the frame edge.`, actual: `Rendered at ${Math.round(dl)}px (${m.difference}px); centre moved ${dCenter}px.`, steps: [`Open ${args.pageUrl} at ${vpl}.`, `Measure the position of ${label}.`],
+        impact: 'Alignment or padding differs from the approved layout.', recommendation: 'Match the approved padding/alignment.', pin: pinFor(evidence, p.dom.rect), measurements: [m], dedupeKey: `xpos:${key}`, figmaPin: figPin(p.fig) });
+    }
+  }
+  // Images: match Figma image layers to rendered images by nearest centre, then compare size, shape and corners.
+  const figImages = walkImages(frameNode);
+  const usedImg = new Set<number>();
+  for (const fi of figImages) {
+    const b = fi.absoluteBoundingBox!;
+    const fx = b.x - origin.x + b.width / 2, fy = b.y - origin.y + b.height / 2;
+    let best = -1, bestD = Infinity;
+    (args.images || []).forEach((im, i) => { if (usedImg.has(i)) return; const d = Math.hypot(im.rect.x + im.rect.width / 2 - fx, im.rect.y + im.rect.height / 2 - fy); if (d < bestD) { bestD = d; best = i; } });
+    if (best < 0 || bestD > Math.max(80, vp.width * 0.15)) continue;
+    usedImg.add(best);
+    const im = args.images![best];
+    props.push('image size and shape');
+    const name = `image “${(im.alt || fi.name).slice(0, 30)}”`;
+    const ear = b.width / b.height, rar = im.rect.width / im.rect.height;
+    const dw = Math.round(im.rect.width - b.width), dh = Math.round(im.rect.height - b.height);
+    const mSize: Measurement = { id: mid('img'), property: `size of ${name}`, expected: `${Math.round(b.width)}×${Math.round(b.height)}`, rendered: `${Math.round(im.rect.width)}×${Math.round(im.rect.height)}`, difference: `${dw >= 0 ? '+' : ''}${dw} × ${dh >= 0 ? '+' : ''}${dh}`, unit: 'px', viewport: vpl, measured: true };
+    measurements.push(mSize);
+    if (Math.abs(ear - rar) > 0.03) {
+      findings.push({ ...common, title: `Proportions of ${name} differ from Figma`, type: 'Design/Figma Mismatch', category: 'design', severity: 'Medium', area: name,
+        expected: `Aspect ratio ${ear.toFixed(2)} (${mSize.expected}px).`, actual: `Rendered aspect ratio ${rar.toFixed(2)} (${mSize.rendered}px).`, steps: [`Open ${args.pageUrl} at ${vpl}.`, `Measure ${name}.`], impact: 'Imagery is cropped or stretched compared with the design.', recommendation: 'Match the approved image proportions.',
+        pin: pinFor(evidence, im.rect), measurements: [mSize], dedupeKey: `imgratio:${ear.toFixed(2)}>${rar.toFixed(2)}`, figmaPin: { nodeId: frameNode.id, offset: { x: Math.round(fx), y: Math.round(fy) } } });
+    } else if (Math.abs(dw) > Math.max(8, b.width * 0.05) || Math.abs(dh) > Math.max(8, b.height * 0.05)) {
+      findings.push({ ...common, title: `Size of ${name} differs from Figma`, type: 'Design/Figma Mismatch', category: 'design', severity: 'Low', area: name,
+        expected: `${mSize.expected}px.`, actual: `${mSize.rendered}px (${mSize.difference}px).`, steps: [`Open ${args.pageUrl} at ${vpl}.`, `Measure ${name}.`], impact: 'Image sizing differs from the approved layout.', recommendation: 'Match the approved size.',
+        pin: pinFor(evidence, im.rect), measurements: [mSize], dedupeKey: `imgsize:${mSize.expected}>${mSize.rendered}`, figmaPin: { nodeId: frameNode.id, offset: { x: Math.round(fx), y: Math.round(fy) } } });
+    }
+    const fr = (fi as { cornerRadius?: number }).cornerRadius;
+    if (typeof fr === 'number') {
+      props.push('image corner radius');
+      const diff = Math.round((im.radius - fr) * 10) / 10;
+      const m: Measurement = { id: mid('ir'), property: `corner radius of ${name}`, expected: fr, rendered: im.radius, difference: `${diff > 0 ? '+' : ''}${diff}`, unit: 'px', viewport: vpl, measured: true };
+      measurements.push(m);
+      if (Math.abs(diff) > 1) findings.push({ ...common, title: `Image corner radius differs from Figma (${fr}px → ${im.radius}px)`, type: 'Design/Figma Mismatch', category: 'design', severity: 'Low', area: name,
+        expected: `Corner radius ${fr}px.`, actual: `Rendered corner radius ${im.radius}px (${m.difference}px).`, steps: [`Open ${args.pageUrl} at ${vpl}.`, `Inspect ${name}.`], impact: 'Image styling differs from the approved design.', recommendation: `Use a ${fr}px radius.`,
+        pin: pinFor(evidence, im.rect), measurements: [m], dedupeKey: `imgradius:${fr}>${im.radius}`, figmaPin: { nodeId: frameNode.id, offset: { x: Math.round(fx), y: Math.round(fy) } } });
+    }
+  }
   // Vertical gaps between consecutive matched text layers in the same column
   const ordered = pairs.filter((p) => !p.btn).sort((a, b) => a.fig.absoluteBoundingBox!.y - b.fig.absoluteBoundingBox!.y);
   for (let i = 1; i < ordered.length; i++) {
@@ -163,7 +287,7 @@ export function compareFrame(args: {
         pin: pinFor(evidence, b.dom.rect), measurements: [m], dedupeKey: `gap:${normalizeText(a.fig.characters!).slice(0, 30)}|${normalizeText(b.fig.characters!).slice(0, 30)}`, figmaPin: figPin(b.fig) });
     }
   }
-  return { matched: pairs.length, total: texts.length, measurements, findings, measuredProperties: Array.from(new Set(props)) };
+  return { matchedKeys: pairs.map((p) => normalizeText(p.fig.characters!)), matched: pairs.length, total: texts.length, measurements, findings, measuredProperties: Array.from(new Set(props)), anchors: pairs.map((p) => ({ siteY: p.dom.rect.y, figY: p.fig.absoluteBoundingBox!.y - origin.y })).sort((a, b) => a.siteY - b.siteY) };
 }
 
 export type { Pin };

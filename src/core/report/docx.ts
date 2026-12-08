@@ -125,7 +125,7 @@ export async function buildReport(rec: RunRecord, opts: ReportOptions): Promise<
     blocks.push(...Multi('Expected Result / Figma', parts.expected ?? f.expected));
     blocks.push(...Multi('Actual Result / Implementation', parts.actual));
     blocks.push(...Multi('Steps to Reproduce', currentSteps(f)));
-    blocks.push(KV('Customer / Business Impact', f.impact));
+    blocks.push(KV('Customer / Business Impact', f.aiWording?.impact ?? f.impact));
     if (f.measurements.length) blocks.push(KV('Measured values', f.measurements.map((m) => `${m.property}: expected ${m.expected}${m.unit}, rendered ${m.rendered}${m.unit}, difference ${m.difference}${m.unit} (${m.viewport})`).join('; ')));
     blocks.push(KV('Evidence', `${f.evidenceIds.join(', ') || 'none'} · basis: ${f.basis}${f.source === 'model' ? ' (model observation)' : ''} · scenarios: ${scenarioIdsFor(f) || '—'}`));
     for (const id of f.evidenceIds.slice(0, 2)) {
@@ -136,7 +136,8 @@ export async function buildReport(rec: RunRecord, opts: ReportOptions): Promise<
       const img = image(shot);
       if (img) { blocks.push(new Paragraph({ children: [img], alignment: AlignmentType.LEFT })); blocks.push(P(`${e.id} · ${e.kind === 'figma' ? 'Approved Figma' : 'Website'} · ${e.viewport} · ${e.state} · ${e.url}`, { italics: true, size: 16 })); }
     }
-    blocks.push(KV('Recommended Correction', f.recommendation));
+    blocks.push(KV('Recommended Correction', f.aiWording?.recommendation ?? f.recommendation));
+    if (f.aiWording) blocks.push(P('Impact and correction wording drafted by Claude from the recorded evidence; facts, severity and status are unchanged.', { italics: true, color: '555555', size: 16 }));
     blocks.push(KV('Reproducibility', f.reproducibility));
   };
   blocks.push(H1('D. Detailed Findings'));
@@ -195,8 +196,22 @@ export async function buildReport(rec: RunRecord, opts: ReportOptions): Promise<
   // Appendix
   blocks.push(H1('Appendix — Completion Gate'));
   blocks.push(table(['Requirement', 'Met', 'Note'], completionGate(rec).map((g) => [g.item, g.met === null ? 'N/A' : g.met ? 'Yes' : 'No', g.note])));
+  const merges = rec.merges ?? [];
+  const pendingMerges = rec.mergeSuggestions ?? [];
+  if (merges.length || pendingMerges.length) {
+    blocks.push(H1('Appendix — Consolidated Findings (Section 26)'));
+    if (merges.length) blocks.push(table(['Merged finding', 'Into', 'Reason', 'When'], merges.map((m) => [m.from, m.into, m.reason, m.at])));
+    for (const m of pendingMerges) blocks.push(Bullet(`Suggested by Claude, not applied: ${m.merge.join(', ')} may share a root cause with ${m.keep} — ${m.reason}`));
+  }
+  const assisted = rec.scenarios.filter((x) => /\[Claude-assisted\]/.test(x.actual));
+  if (assisted.length) {
+    blocks.push(H1('Appendix — Claude-assisted Checks'));
+    blocks.push(P('These scenarios were completed with Claude operating the browser because the automated recipe could not finish them. A PASS here means the app verified the outcome itself; Claude’s own claim alone is recorded as Needs Confirmation.', { italics: true }));
+    blocks.push(table(['Scenario', 'Result', 'Steps and verification'], assisted.map((x) => [`${x.id} ${x.title}`, x.result, x.actual.slice(0, 900)])));
+  }
   blocks.push(H1('Appendix — Run Environment'));
   blocks.push(KV('Emulation', rec.environment.emulation));
+  blocks.push(KV('Browsers', rec.environment.browsers.join(', ')));
   blocks.push(KV('Claude model', rec.model.name ? `${rec.model.name} (${rec.model.calls} call(s))` : 'Not used'));
   blocks.push(KV('Figma frames available', rec.figmaFrames.map((f) => f.name).join(', ') || '—'));
 

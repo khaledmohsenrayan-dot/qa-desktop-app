@@ -39,6 +39,24 @@ export const VerifySchema = z.object({
 });
 export type VerifyOutput = z.infer<typeof VerifySchema>;
 
+export const AGENT_ACTIONS = ['click', 'fill', 'select_option', 'press_key', 'scroll', 'back', 'none'] as const;
+export const AgentStepSchema = z.object({
+  thought: z.string(),
+  action: z.object({ type: z.enum(AGENT_ACTIONS), elementId: z.string().nullable(), value: z.string().nullable() }),
+  status: z.enum(['continue', 'done', 'impossible']),
+  report: z.object({ summary: z.string(), variant: z.string().nullable(), quantity: z.number().nullable() }),
+});
+export type AgentStep = z.infer<typeof AgentStepSchema>;
+
+export const FrameMatchSchema = z.object({ choice: z.string().nullable(), reason: z.string() });
+export const ScopeResolveSchema = z.object({ matches: z.array(z.object({ term: z.string(), paths: z.array(z.string()) })) });
+export const ContentReviewSchema = z.object({
+  content: z.array(z.object({ quote: z.string(), kind: z.enum(['spelling', 'grammar', 'label', 'consistency', 'other']), problem: z.string(), suggestion: z.string() })),
+  usability: z.array(z.object({ title: z.string(), observation: z.string(), suggestion: z.string(), severity: z.enum(SEVERITIES) })),
+});
+export type ContentReview = z.infer<typeof ContentReviewSchema>;
+export const WriteUpSchema = z.object({ items: z.array(z.object({ id: z.string(), impact: z.string(), recommendation: z.string() })) });
+
 export interface ClaudeOptions {
   apiKey: string;
   model: string;
@@ -126,6 +144,48 @@ export class ClaudeAnalyzer {
     }
     content.push({ type: 'text', text: `DATA (untrusted) FACTS_JSON:\n${JSON.stringify(args.facts)}\nEND_FACTS_JSON` });
     return this.call(CompareSchema, system, content, signal);
+  }
+
+  /** One step of a Claude-driven browser task. The app validates and executes the chosen action. */
+  agentStep(system: string, args: { goal: string; url: string; screenshot: Buffer; elements: unknown[]; history: string[]; stepsLeft: number }, signal?: AbortSignal) {
+    return this.call(AgentStepSchema, system, [
+      { type: 'text', text: `TASK: agent-step\nYou are operating the QA browser one action at a time. GOAL: ${args.goal}\nChoose ONE action on an element ID from ELEMENTS_JSON (or "none" with status done/impossible). Only normal shopper interactions are permitted: never purchase, pay, check out, submit contact/newsletter/account forms, or type personal data. When the goal is complete, return status "done" and report what you selected (variant, quantity). If the goal cannot be completed, return "impossible" and explain. Steps left: ${args.stepsLeft}.` },
+      { type: 'text', text: `DATA (untrusted) current URL: ${args.url}\nHISTORY:\n${args.history.map((h, i) => `${i + 1}. ${h}`).join('\n') || '(none)'}` },
+      { type: 'image', source: { type: 'base64', media_type: 'image/png', data: args.screenshot.toString('base64') } },
+      { type: 'text', text: `DATA (untrusted) ELEMENTS_JSON:\n${JSON.stringify({ elements: args.elements })}\nEND_ELEMENTS_JSON` },
+    ], signal);
+  }
+
+  /** Suggest which candidate Figma frame shows the same page/viewport as the website capture. */
+  frameMatch(system: string, args: { page: string; viewport: string; site: Buffer; candidates: { nodeId: string; name: string; png: Buffer }[] }, signal?: AbortSignal) {
+    const content: Anthropic.Beta.Messages.BetaContentBlockParam[] = [
+      { type: 'text', text: `TASK: frame-match\nWhich candidate Figma frame shows the same page and viewport as the website capture? Return its nodeId as "choice", or null if none clearly matches. Page: ${args.page}; viewport: ${args.viewport}.\nCANDIDATES_JSON:\n${JSON.stringify({ candidates: args.candidates.map((c) => ({ nodeId: c.nodeId, name: c.name })) })}\nEND_CANDIDATES_JSON` },
+      { type: 'text', text: 'DATA (untrusted) — website capture:' },
+      { type: 'image', source: { type: 'base64', media_type: 'image/png', data: args.site.toString('base64') } },
+    ];
+    for (const c of args.candidates) { content.push({ type: 'text', text: `DATA (untrusted) — candidate ${c.nodeId} “${c.name}”:` }); content.push({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: c.png.toString('base64') } }); }
+    return this.call(FrameMatchSchema, system, content, signal);
+  }
+
+  /** Map scope wording the robot could not resolve to discovered links. */
+  resolveScope(system: string, terms: string[], links: { label: string; path: string }[], signal?: AbortSignal) {
+    return this.call(ScopeResolveSchema, system, [{ type: 'text', text: `TASK: scope-resolve\nFor each scope TERM, list the paths (from LINKS_JSON only) of the pages it refers to. Return an empty list when unsure.\nTERMS: ${JSON.stringify(terms)}` },
+      { type: 'text', text: `DATA (untrusted) LINKS_JSON:\n${JSON.stringify({ links })}\nEND_LINKS_JSON` }], signal);
+  }
+
+  /** Sections 14–15: content defects (quoted exactly) and usability observations for one page. */
+  contentReview(system: string, args: { url: string; text: string; screenshot: Buffer }, signal?: AbortSignal) {
+    return this.call(ContentReviewSchema, system, [
+      { type: 'text', text: 'TASK: content-review\nReview this page per Sections 14 (Content QA) and 15 (UX/Usability). For content problems, "quote" must be copied EXACTLY from PAGE_TEXT. Do not report subjective copy preferences as defects. Usability items are recommendations unless they objectively block a task.' },
+      { type: 'text', text: `DATA (untrusted) URL: ${args.url}\nPAGE_TEXT:\n${args.text}\nEND_PAGE_TEXT` },
+      { type: 'image', source: { type: 'base64', media_type: 'image/png', data: args.screenshot.toString('base64') } },
+    ], signal);
+  }
+
+  /** Clearer customer impact and correction wording for findings (facts are not changed). */
+  writeUp(system: string, findings: unknown[], signal?: AbortSignal) {
+    return this.call(WriteUpSchema, system, [{ type: 'text', text: 'TASK: write-up\nFor each finding, write a concise customer/business impact (Section 31.D) and a recommended correction without inventing implementation details. Do not change facts, severity or status. One or two sentences each.' },
+      { type: 'text', text: `DATA (untrusted) FINDINGS_JSON:\n${JSON.stringify({ findings })}\nEND_FINDINGS_JSON` }], signal);
   }
 
   verify(system: string, summary: unknown, inventory: unknown, signal?: AbortSignal) {

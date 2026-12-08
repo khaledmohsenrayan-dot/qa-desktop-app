@@ -44,29 +44,34 @@ for (const f of FRAMES) {
         x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height,
         fontSize: parseFloat(cs.fontSize), fontWeight: parseInt(cs.fontWeight, 10) || 400,
         lineHeightPx: cs.lineHeight === 'normal' ? null : parseFloat(cs.lineHeight),
-        color: cs.color, background: cs.backgroundColor,
+        color: cs.color, background: cs.backgroundColor, radius: parseFloat(cs.borderTopLeftRadius) || 0,
       });
     }
-    return out;
+    const images = Array.from(document.querySelectorAll('img')).map((img) => { const r = img.getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height, radius: parseFloat(getComputedStyle(img).borderTopLeftRadius) || 0, name: img.getAttribute('alt') || 'image' }; }).filter((i) => i.width && i.height);
+    return { out, images };
   });
   let n = 1;
-  const frameChildren = nodes.map((nd) => {
+  const rgba = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); const p = m ? m[1].split(',').map((x) => parseFloat(x)) : [0, 0, 0, 1]; return { r: p[0] / 255, g: p[1] / 255, b: p[2] / 255, a: p[3] ?? 1 }; };
+  const imageNodes = nodes.images.map((im, i) => ({ id: `${f.id.split(':')[0]}${f.id.split(':')[1]}:9${i + 1}`, name: `Image / ${im.name}`, type: 'RECTANGLE', cornerRadius: im.radius, fills: [{ type: 'IMAGE', scaleMode: 'FILL', imageRef: `fixture-${i}` }], absoluteBoundingBox: { x: canvasX + im.x, y: im.y, width: im.width, height: im.height } }));
+  const frameChildren = nodes.out.map((nd) => {
     const id = `${f.id.split(':')[0]}${f.id.split(':')[1]}:${n++}`;
     const text = {
       id, name: nd.characters.slice(0, 40), type: 'TEXT', characters: nd.characters,
       absoluteBoundingBox: { x: canvasX + nd.x, y: nd.y, width: nd.width, height: nd.height },
       style: { fontFamily: 'Arial', fontWeight: nd.fontWeight, fontSize: nd.fontSize, lineHeightPx: nd.lineHeightPx ?? nd.fontSize * 1.2 },
+      fills: [{ type: 'SOLID', color: rgba(nd.color) }],
     };
     if (nd.kind !== 'button') return text;
     return {
       id: id + 'b', name: 'Button / ' + nd.characters.slice(0, 30), type: 'INSTANCE',
       absoluteBoundingBox: text.absoluteBoundingBox, children: [{ ...text, id }],
+      fills: [{ type: 'SOLID', color: rgba(nd.background) }], cornerRadius: nd.radius,
     };
   });
   children.push({
     id: f.id, name: f.name, type: 'FRAME',
     absoluteBoundingBox: { x: canvasX, y: 0, width: f.width, height },
-    children: frameChildren,
+    children: [...frameChildren, ...imageNodes],
   });
   canvasX += f.width + 200;
   await ctx.close();
